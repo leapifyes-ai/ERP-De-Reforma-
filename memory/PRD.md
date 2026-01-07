@@ -8,6 +8,7 @@ Diseñar un ERP simple para Job Serrano, dueño de empresa de reformas/construcc
 - **Frontend**: React con Tailwind CSS + Shadcn/UI
 - **Auth**: JWT con bcrypt
 - **PDF**: ReportLab para generación de presupuestos y facturas
+- **Excel**: OpenPyXL para exportación de informes
 
 ## User Persona
 **Job Serrano** - Dueño-operador de empresa de reformas en Barcelona. Necesita:
@@ -38,6 +39,18 @@ Diseñar un ERP simple para Job Serrano, dueño de empresa de reformas/construcc
 - ✅ Interfaz responsive en español
 - ✅ Navegación con sidebar
 - ✅ Estados y flujos de trabajo definidos
+- ✅ **Datos de demostración** (5 clientes, 5 presupuestos, 3 obras, gastos, facturas, incidencias, pendientes)
+- ✅ **Exportación a Excel** (Clientes, Presupuestos, Obras, Facturas, Gastos, Informe Completo)
+
+## Datos Demo Incluidos
+- 5 clientes (María García, Carlos Rodríguez, Ana Martínez, Comunidad Eixample, Restaurant La Catalana)
+- 5 presupuestos en diferentes estados
+- 3 obras (1 finalizada, 2 en curso)
+- 11 gastos asignados a obras
+- 3 facturas
+- 3 pagos a proveedores
+- 2 incidencias
+- 5 tareas pendientes
 
 ## Backlog Priorizado
 
@@ -46,8 +59,7 @@ Diseñar un ERP simple para Job Serrano, dueño de empresa de reformas/construcc
 - [ ] Validaciones adicionales en formularios
 
 ### P1 (Importante)
-- [ ] Exportación a Excel de informes
-- [ ] Notificaciones de vencimientos por email
+- [ ] Notificaciones email de vencimientos (SendGrid - API key pendiente)
 - [ ] Búsqueda global
 - [ ] Filtros avanzados en tablas
 
@@ -59,10 +71,8 @@ Diseñar un ERP simple para Job Serrano, dueño de empresa de reformas/construcc
 - [ ] Plantillas de presupuestos
 
 ## Próximos Pasos
-1. Configurar credenciales de usuario de producción
-2. Añadir más datos de ejemplo para demo
-3. Implementar notificaciones email (opcional)
-4. Mejorar gráficos del dashboard
+1. Configurar SendGrid para notificaciones email (pendiente API key)
+2. Mejorar gráficos del dashboard
 
 ## Credenciales de Prueba
 - Email: job@serama.es
