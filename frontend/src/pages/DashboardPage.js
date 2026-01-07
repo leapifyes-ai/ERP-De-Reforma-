@@ -1,7 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { dashboardAPI, clientesAPI, exportAPI, seedDemoData } from '../lib/api';
+import api from '../lib/api';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { Button } from '../components/ui/button';
+import { Input } from '../components/ui/input';
+import { Label } from '../components/ui/label';
+import { Progress } from '../components/ui/progress';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -9,6 +13,13 @@ import {
   DropdownMenuTrigger,
   DropdownMenuSeparator,
 } from '../components/ui/dropdown-menu';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from '../components/ui/dialog';
 import { 
   formatCurrency, 
   getStatusColor, 
@@ -28,10 +39,24 @@ import {
   Users,
   ArrowRight,
   Download,
-  Database
+  Database,
+  Target,
+  Settings
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import {
+  AreaChart,
+  Area,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  Legend
+} from 'recharts';
 
 const KPICard = ({ title, value, subtitle, icon: Icon, trend, trendUp, color = 'slate' }) => {
   const colorClasses = {
