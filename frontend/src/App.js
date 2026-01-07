@@ -135,6 +135,14 @@ function AppRoutes() {
           </ProtectedRoute>
         }
       />
+      <Route
+        path="/calculadora"
+        element={
+          <ProtectedRoute>
+            <CalculadoraROI />
+          </ProtectedRoute>
+        }
+      />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
