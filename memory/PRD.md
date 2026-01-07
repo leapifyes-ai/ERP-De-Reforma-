@@ -41,6 +41,9 @@ Diseñar un ERP simple para Job Serrano, dueño de empresa de reformas/construcc
 - ✅ Estados y flujos de trabajo definidos
 - ✅ **Datos de demostración** (5 clientes, 5 presupuestos, 3 obras, gastos, facturas, incidencias, pendientes)
 - ✅ **Exportación a Excel** (Clientes, Presupuestos, Obras, Facturas, Gastos, Informe Completo)
+- ✅ **Gráficos de Tendencias** (Ingresos/Gastos 6 meses, Margen por mes)
+- ✅ **Objetivos configurables** (Anual, Trimestral, Mensual, Margen objetivo)
+- ✅ **Calculadora ROI** completa para trabajos de reforma (con comparación de mercado y recomendaciones)
 
 ## Datos Demo Incluidos
 - 5 clientes (María García, Carlos Rodríguez, Ana Martínez, Comunidad Eixample, Restaurant La Catalana)
