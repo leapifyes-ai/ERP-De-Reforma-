@@ -187,6 +187,33 @@ const DashboardPage = () => {
     toast.success('Descargando archivo Excel...');
   };
 
+  const handleSaveObjetivos = async () => {
+    try {
+      await api.put('/dashboard/objetivos', objetivosForm);
+      toast.success('Objetivos actualizados');
+      setObjetivosDialogOpen(false);
+      loadData();
+    } catch (error) {
+      toast.error('Error al guardar objetivos');
+    }
+  };
+
+  const CustomTooltip = ({ active, payload, label }) => {
+    if (active && payload && payload.length) {
+      return (
+        <div className="bg-white p-3 border border-slate-200 rounded-lg shadow-lg">
+          <p className="font-medium text-slate-900 mb-2">{label}</p>
+          {payload.map((entry, index) => (
+            <p key={index} className="text-sm" style={{ color: entry.color }}>
+              {entry.name}: {formatCurrency(entry.value)}
+            </p>
+          ))}
+        </div>
+      );
+    }
+    return null;
+  };
+
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64" data-testid="dashboard-loading">
