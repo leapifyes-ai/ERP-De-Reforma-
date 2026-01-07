@@ -1,0 +1,156 @@
+{
+  "identity": {
+    "persona": "E1: The Anti-AI Designer",
+    "mission": "Create a 'Swiss Utility' ERP that feels like a precision tool, not a generic SaaS. Prioritize clarity, density, and architectural aesthetics.",
+    "principles": [
+      "Fusion over Imitation: Mix Architectural Blueprints with Swiss Poster Design.",
+      "Emotion First: The user (Job) should feel 'In Control' and 'Professional'.",
+      "Content is King: Data is the hero. No decorative fluff.",
+      "Zoom In: Focus on the numbers (margins, dates).",
+      "Negative Space: Use whitespace to separate data chunks, not borders."
+    ],
+    "anti_patterns": [
+      "No purple or teal for CTAs.",
+      "No 'Inter' for headings.",
+      "No center-aligned text for data.",
+      "No gradients on backgrounds.",
+      "No rounded corners > 8px."
+    ]
+  },
+  "typography": {
+    "strategy": "The 'Site Manager' Pairing",
+    "headings": {
+      "family": "Manrope",
+      "weights": ["600", "800"],
+      "usage": "Page titles, Card headers, KPI values",
+      "letter_spacing": "tracking-tight"
+    },
+    "body": {
+      "family": "Public Sans",
+      "weights": ["400", "500"],
+      "usage": "Table data, labels, inputs",
+      "letter_spacing": "tracking-normal"
+    },
+    "mono": {
+      "family": "JetBrains Mono",
+      "usage": "Invoice numbers, IDs, Financial data"
+    }
+  },
+  "colors": {
+    "palette_name": "Blueprint & Safety",
+    "mode": "Light Mode (Primary)",
+    "primary": {
+      "name": "Deep Navy",
+      "hex": "#0F172A",
+      "tailwind": "bg-slate-900",
+      "usage": "Sidebar, Primary Buttons, Headings"
+    },
+    "secondary": {
+      "name": "Concrete Grey",
+      "hex": "#F8FAFC",
+      "tailwind": "bg-slate-50",
+      "usage": "App Background, Card Backgrounds"
+    },
+    "accent": {
+      "name": "Safety Orange",
+      "hex": "#F97316",
+      "tailwind": "text-orange-500",
+      "usage": "Alerts, 'Action Needed' indicators, Negative Margins"
+    },
+    "success": {
+      "name": "Site Green",
+      "hex": "#15803D",
+      "tailwind": "text-green-700",
+      "usage": "Positive Margins, Paid Invoices"
+    },
+    "border": {
+      "name": "Drafting Line",
+      "hex": "#E2E8F0",
+      "tailwind": "border-slate-200",
+      "usage": "Dividers, Inputs"
+    }
+  },
+  "layout": {
+    "grid_system": "The 'Control Room' Grid",
+    "dashboard": {
+      "columns": "grid-cols-1 md:grid-cols-4",
+      "gap": "gap-6",
+      "widgets": {
+        "kpi": "col-span-1",
+        "main_chart": "col-span-2 row-span-2",
+        "list": "col-span-1 row-span-2"
+      }
+    },
+    "spacing": {
+      "philosophy": "Dense but breathable",
+      "container_padding": "p-6 md:p-8",
+      "element_gap": "gap-4"
+    }
+  },
+  "components": {
+    "style_guide": "Sharp & Functional",
+    "radius": "rounded-md (max 6px)",
+    "shadows": "shadow-sm (subtle) or none",
+    "cards": {
+      "style": "Flat, Bordered, No Shadow",
+      "classes": "border border-slate-200 bg-white"
+    },
+    "buttons": {
+      "primary": "bg-slate-900 text-white hover:bg-slate-800 rounded-md font-medium px-6",
+      "secondary": "bg-white border border-slate-200 text-slate-900 hover:bg-slate-50 rounded-md font-medium px-6",
+      "destructive": "bg-red-600 text-white hover:bg-red-700 rounded-md"
+    },
+    "inputs": {
+      "style": "bg-white border-slate-200 focus:ring-2 focus:ring-slate-900 focus:border-transparent rounded-md"
+    },
+    "status_badges": {
+      "style": "uppercase text-xs font-bold tracking-wider px-2 py-1 rounded-sm",
+      "variants": {
+        "pending": "bg-orange-100 text-orange-700",
+        "paid": "bg-green-100 text-green-700",
+        "overdue": "bg-red-100 text-red-700",
+        "draft": "bg-slate-100 text-slate-600"
+      }
+    }
+  },
+  "visual_enhancers": {
+    "textures": "Subtle noise on sidebar only",
+    "icons": "Lucide React (Stroke width 1.5px for elegance)",
+    "motion": {
+      "hover": "transition-colors duration-200",
+      "enter": "animate-in fade-in slide-in-from-bottom-4 duration-500"
+    }
+  },
+  "image_urls": {
+    "login_background": {
+      "url": "https://images.unsplash.com/photo-1760331840595-72c9681e7e71?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDk1NzZ8MHwxfHNlYXJjaHw0fHxtb2Rlcm4lMjBjb25zdHJ1Y3Rpb24lMjBzaXRlJTIwcmVub3ZhdGlvbnxlbnwwfHx8fDE3Njc3NzcxNTJ8MA&ixlib=rb-4.1.0&q=85",
+      "description": "Modern construction site with scaffolding, sets the industry tone."
+    },
+    "dashboard_banner": {
+      "url": "https://images.unsplash.com/photo-1742415106160-594d07f6cc23?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2NzB8MHwxfHNlYXJjaHwyfHxhcmNoaXRlY3R1cmFsJTIwYmx1ZXByaW50cyUyMHBsYW5zfGVufDB8fHx8MTc2Nzc3NzE1M3ww&ixlib=rb-4.1.0&q=85",
+      "description": "Architectural blueprints, used for 'Obras' headers or empty states."
+    },
+    "user_avatar": {
+      "url": "https://images.pexels.com/photos/6196233/pexels-photo-6196233.jpeg",
+      "description": "Professional construction manager portrait for Job Serrano."
+    }
+  },
+  "instructions_to_main_agent": {
+    "general": "Build a 'Single Page Application' feel. No page reloads. Use React Router.",
+    "dashboard": "Implement the 'Control Room' grid. Top row: 4 KPI cards (Cobros, Facturas, Presupuestos, Margen). Middle: Main Chart (Cashflow) + Recent Activity List. Bottom: 'Obras en Riesgo' table.",
+    "navigation": "Sidebar navigation. Fixed left. Dark Navy background.",
+    "tables": "Use Shadcn Table. Dense rows. Right-align numbers. Monospace font for currency.",
+    "forms": "Use Shadcn Form. Group inputs logically (e.g., 'Datos del Cliente', 'Dirección').",
+    "pdf_generation": "Add a 'Download PDF' button to Invoice and Budget details pages (mock functionality if backend not ready).",
+    "language": "SPANISH ONLY. All labels, buttons, and mock data must be in Spanish."
+  },
+  "universal_guidelines": [
+    "Do not use gradients for backgrounds.",
+    "Do not use 'Inter' for headings.",
+    "Ensure all interactive elements have data-testid.",
+    "Use 'sonner' for toasts.",
+    "Use 'lucide-react' for icons.",
+    "Maintain high contrast (WCAG AA).",
+    "Mobile-first responsive design."
+  ]
+}
