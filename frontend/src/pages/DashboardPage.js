@@ -107,7 +107,17 @@ const DashboardPage = () => {
   const [obrasResumen, setObrasResumen] = useState([]);
   const [actividad, setActividad] = useState([]);
   const [clientes, setClientes] = useState({});
+  const [tendencias, setTendencias] = useState([]);
+  const [objetivos, setObjetivos] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [objetivosDialogOpen, setObjetivosDialogOpen] = useState(false);
+  const [objetivosForm, setObjetivosForm] = useState({
+    facturacion_anual: 150000,
+    facturacion_mensual: 12500,
+    facturacion_trimestral: 37500,
+    obras_mes: 3,
+    margen_objetivo: 35
+  });
 
   useEffect(() => {
     loadData();
@@ -115,16 +125,24 @@ const DashboardPage = () => {
 
   const loadData = async () => {
     try {
-      const [statsRes, obrasRes, actividadRes, clientesRes] = await Promise.all([
+      const [statsRes, obrasRes, actividadRes, clientesRes, tendenciasRes, objetivosRes] = await Promise.all([
         dashboardAPI.stats(),
         dashboardAPI.obrasResumen(),
         dashboardAPI.actividadReciente(),
         clientesAPI.list(),
+        api.get('/dashboard/tendencias'),
+        api.get('/dashboard/objetivos'),
       ]);
       
       setStats(statsRes.data);
       setObrasResumen(obrasRes.data);
       setActividad(actividadRes.data);
+      setTendencias(tendenciasRes.data);
+      setObjetivos(objetivosRes.data);
+      
+      if (objetivosRes.data?.objetivos) {
+        setObjetivosForm(objetivosRes.data.objetivos);
+      }
       
       // Create clients lookup
       const clientesMap = {};
