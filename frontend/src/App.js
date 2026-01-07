@@ -13,6 +13,7 @@ import FacturasPage from './pages/FacturasPage';
 import PagosPage from './pages/PagosPage';
 import IncidenciasPage from './pages/IncidenciasPage';
 import PendientesPage from './pages/PendientesPage';
+import CalculadoraROI from './pages/CalculadoraROI';
 import './App.css';
 
 const ProtectedRoute = ({ children }) => {
