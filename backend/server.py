@@ -19,6 +19,8 @@ from reportlab.lib import colors
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
 from reportlab.lib.units import cm
+from openpyxl import Workbook
+from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -973,6 +975,798 @@ async def generate_factura_pdf(factura_id: str, user: dict = Depends(get_current
         media_type="application/pdf",
         headers={"Content-Disposition": f"attachment; filename=factura_{factura.get('numero', factura_id)}.pdf"}
     )
+
+# ==================== EXCEL EXPORT ROUTES ====================
+
+def create_excel_header_style():
+    return {
+        'font': Font(bold=True, color='FFFFFF'),
+        'fill': PatternFill(start_color='0F172A', end_color='0F172A', fill_type='solid'),
+        'alignment': Alignment(horizontal='center', vertical='center'),
+        'border': Border(
+            left=Side(style='thin'),
+            right=Side(style='thin'),
+            top=Side(style='thin'),
+            bottom=Side(style='thin')
+        )
+    }
+
+def apply_header_style(cell):
+    style = create_excel_header_style()
+    cell.font = style['font']
+    cell.fill = style['fill']
+    cell.alignment = style['alignment']
+    cell.border = style['border']
+
+@api_router.get("/export/clientes")
+async def export_clientes_excel(user: dict = Depends(get_current_user)):
+    clientes = await db.clientes.find({}, {"_id": 0}).to_list(1000)
+    
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Clientes"
+    
+    headers = ['Nombre', 'Teléfono', 'Email', 'Dirección', 'Notas', 'Fecha Registro']
+    for col, header in enumerate(headers, 1):
+        cell = ws.cell(row=1, column=col, value=header)
+        apply_header_style(cell)
+    
+    for row, cliente in enumerate(clientes, 2):
+        ws.cell(row=row, column=1, value=cliente.get('nombre', ''))
+        ws.cell(row=row, column=2, value=cliente.get('telefono', ''))
+        ws.cell(row=row, column=3, value=cliente.get('email', ''))
+        ws.cell(row=row, column=4, value=cliente.get('direccion', ''))
+        ws.cell(row=row, column=5, value=cliente.get('notas', ''))
+        ws.cell(row=row, column=6, value=cliente.get('created_at', '')[:10] if cliente.get('created_at') else '')
+    
+    for col in ws.columns:
+        max_length = max(len(str(cell.value or '')) for cell in col)
+        ws.column_dimensions[col[0].column_letter].width = min(max_length + 2, 50)
+    
+    buffer = BytesIO()
+    wb.save(buffer)
+    buffer.seek(0)
+    
+    return StreamingResponse(
+        buffer,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": "attachment; filename=clientes_serama.xlsx"}
+    )
+
+@api_router.get("/export/presupuestos")
+async def export_presupuestos_excel(user: dict = Depends(get_current_user)):
+    presupuestos = await db.presupuestos.find({}, {"_id": 0}).to_list(1000)
+    clientes = await db.clientes.find({}, {"_id": 0}).to_list(1000)
+    clientes_map = {c['id']: c['nombre'] for c in clientes}
+    
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Presupuestos"
+    
+    headers = ['Número', 'Título', 'Cliente', 'Estado', 'Total (€)', 'Validez (días)', 'Fecha']
+    for col, header in enumerate(headers, 1):
+        cell = ws.cell(row=1, column=col, value=header)
+        apply_header_style(cell)
+    
+    for row, p in enumerate(presupuestos, 2):
+        ws.cell(row=row, column=1, value=p.get('numero', ''))
+        ws.cell(row=row, column=2, value=p.get('titulo', ''))
+        ws.cell(row=row, column=3, value=clientes_map.get(p.get('cliente_id'), 'Desconocido'))
+        ws.cell(row=row, column=4, value=p.get('estado', '').upper())
+        ws.cell(row=row, column=5, value=p.get('total', 0))
+        ws.cell(row=row, column=6, value=p.get('validez_dias', 30))
+        ws.cell(row=row, column=7, value=p.get('created_at', '')[:10] if p.get('created_at') else '')
+    
+    for col in ws.columns:
+        max_length = max(len(str(cell.value or '')) for cell in col)
+        ws.column_dimensions[col[0].column_letter].width = min(max_length + 2, 50)
+    
+    buffer = BytesIO()
+    wb.save(buffer)
+    buffer.seek(0)
+    
+    return StreamingResponse(
+        buffer,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": "attachment; filename=presupuestos_serama.xlsx"}
+    )
+
+@api_router.get("/export/obras")
+async def export_obras_excel(user: dict = Depends(get_current_user)):
+    obras = await db.obras.find({}, {"_id": 0}).to_list(1000)
+    clientes = await db.clientes.find({}, {"_id": 0}).to_list(1000)
+    clientes_map = {c['id']: c['nombre'] for c in clientes}
+    
+    # Calculate real expenses for each obra
+    gastos_all = await db.gastos.find({}, {"_id": 0}).to_list(5000)
+    gastos_por_obra = {}
+    for g in gastos_all:
+        obra_id = g.get('obra_id')
+        if obra_id:
+            gastos_por_obra[obra_id] = gastos_por_obra.get(obra_id, 0) + g.get('importe', 0)
+    
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Obras"
+    
+    headers = ['Número', 'Título', 'Cliente', 'Dirección', 'Estado', 'Presupuesto (€)', 'Gastos Reales (€)', 'Margen (€)', 'Fecha Inicio', 'Fecha Fin Prevista']
+    for col, header in enumerate(headers, 1):
+        cell = ws.cell(row=1, column=col, value=header)
+        apply_header_style(cell)
+    
+    for row, o in enumerate(obras, 2):
+        presupuesto = o.get('presupuesto_previsto', 0)
+        gastos = gastos_por_obra.get(o.get('id'), 0)
+        margen = presupuesto - gastos
+        
+        ws.cell(row=row, column=1, value=o.get('numero', ''))
+        ws.cell(row=row, column=2, value=o.get('titulo', ''))
+        ws.cell(row=row, column=3, value=clientes_map.get(o.get('cliente_id'), 'Desconocido'))
+        ws.cell(row=row, column=4, value=o.get('direccion', ''))
+        ws.cell(row=row, column=5, value=o.get('estado', '').upper())
+        ws.cell(row=row, column=6, value=presupuesto)
+        ws.cell(row=row, column=7, value=gastos)
+        ws.cell(row=row, column=8, value=margen)
+        ws.cell(row=row, column=9, value=o.get('fecha_inicio', ''))
+        ws.cell(row=row, column=10, value=o.get('fecha_fin_prevista', ''))
+    
+    for col in ws.columns:
+        max_length = max(len(str(cell.value or '')) for cell in col)
+        ws.column_dimensions[col[0].column_letter].width = min(max_length + 2, 50)
+    
+    buffer = BytesIO()
+    wb.save(buffer)
+    buffer.seek(0)
+    
+    return StreamingResponse(
+        buffer,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": "attachment; filename=obras_serama.xlsx"}
+    )
+
+@api_router.get("/export/facturas")
+async def export_facturas_excel(user: dict = Depends(get_current_user)):
+    facturas = await db.facturas.find({}, {"_id": 0}).to_list(1000)
+    clientes = await db.clientes.find({}, {"_id": 0}).to_list(1000)
+    clientes_map = {c['id']: c['nombre'] for c in clientes}
+    
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Facturas"
+    
+    headers = ['Número', 'Concepto', 'Cliente', 'Estado', 'Subtotal (€)', 'IVA (%)', 'Total (€)', 'Fecha Emisión', 'Fecha Vencimiento']
+    for col, header in enumerate(headers, 1):
+        cell = ws.cell(row=1, column=col, value=header)
+        apply_header_style(cell)
+    
+    for row, f in enumerate(facturas, 2):
+        ws.cell(row=row, column=1, value=f.get('numero', ''))
+        ws.cell(row=row, column=2, value=f.get('concepto', ''))
+        ws.cell(row=row, column=3, value=clientes_map.get(f.get('cliente_id'), 'Desconocido'))
+        ws.cell(row=row, column=4, value=f.get('estado', '').upper())
+        ws.cell(row=row, column=5, value=f.get('subtotal', 0))
+        ws.cell(row=row, column=6, value=f.get('iva', 21))
+        ws.cell(row=row, column=7, value=f.get('total', 0))
+        ws.cell(row=row, column=8, value=f.get('fecha_emision', ''))
+        ws.cell(row=row, column=9, value=f.get('fecha_vencimiento', ''))
+    
+    for col in ws.columns:
+        max_length = max(len(str(cell.value or '')) for cell in col)
+        ws.column_dimensions[col[0].column_letter].width = min(max_length + 2, 50)
+    
+    buffer = BytesIO()
+    wb.save(buffer)
+    buffer.seek(0)
+    
+    return StreamingResponse(
+        buffer,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": "attachment; filename=facturas_serama.xlsx"}
+    )
+
+@api_router.get("/export/gastos")
+async def export_gastos_excel(user: dict = Depends(get_current_user)):
+    gastos = await db.gastos.find({}, {"_id": 0}).to_list(5000)
+    obras = await db.obras.find({}, {"_id": 0}).to_list(1000)
+    obras_map = {o['id']: f"{o.get('numero', '')} - {o.get('titulo', '')}" for o in obras}
+    
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Gastos"
+    
+    headers = ['Fecha', 'Concepto', 'Proveedor', 'Obra', 'Categoría', 'Importe (€)', 'Nº Factura']
+    for col, header in enumerate(headers, 1):
+        cell = ws.cell(row=1, column=col, value=header)
+        apply_header_style(cell)
+    
+    categorias = {'material': 'Material', 'mano_obra': 'Mano de Obra', 'transporte': 'Transporte', 'otros': 'Otros'}
+    
+    for row, g in enumerate(gastos, 2):
+        ws.cell(row=row, column=1, value=g.get('fecha', ''))
+        ws.cell(row=row, column=2, value=g.get('concepto', ''))
+        ws.cell(row=row, column=3, value=g.get('proveedor', ''))
+        ws.cell(row=row, column=4, value=obras_map.get(g.get('obra_id'), 'Sin obra'))
+        ws.cell(row=row, column=5, value=categorias.get(g.get('categoria', ''), g.get('categoria', '')))
+        ws.cell(row=row, column=6, value=g.get('importe', 0))
+        ws.cell(row=row, column=7, value=g.get('factura_proveedor', ''))
+    
+    for col in ws.columns:
+        max_length = max(len(str(cell.value or '')) for cell in col)
+        ws.column_dimensions[col[0].column_letter].width = min(max_length + 2, 50)
+    
+    buffer = BytesIO()
+    wb.save(buffer)
+    buffer.seek(0)
+    
+    return StreamingResponse(
+        buffer,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": "attachment; filename=gastos_serama.xlsx"}
+    )
+
+@api_router.get("/export/informe-completo")
+async def export_informe_completo_excel(user: dict = Depends(get_current_user)):
+    """Genera un informe Excel completo con todas las entidades"""
+    wb = Workbook()
+    
+    # Cargar todos los datos
+    clientes = await db.clientes.find({}, {"_id": 0}).to_list(1000)
+    presupuestos = await db.presupuestos.find({}, {"_id": 0}).to_list(1000)
+    obras = await db.obras.find({}, {"_id": 0}).to_list(1000)
+    facturas = await db.facturas.find({}, {"_id": 0}).to_list(1000)
+    gastos = await db.gastos.find({}, {"_id": 0}).to_list(5000)
+    pagos = await db.pagos.find({}, {"_id": 0}).to_list(1000)
+    
+    clientes_map = {c['id']: c['nombre'] for c in clientes}
+    obras_map = {o['id']: f"{o.get('numero', '')} - {o.get('titulo', '')}" for o in obras}
+    
+    # Hoja Resumen
+    ws_resumen = wb.active
+    ws_resumen.title = "Resumen"
+    
+    resumen_data = [
+        ['INFORME ERP SERAMA', ''],
+        ['Fecha de generación', datetime.now().strftime('%d/%m/%Y %H:%M')],
+        ['', ''],
+        ['MÉTRICAS GENERALES', ''],
+        ['Total Clientes', len(clientes)],
+        ['Total Presupuestos', len(presupuestos)],
+        ['Total Obras', len(obras)],
+        ['Total Facturas', len(facturas)],
+        ['Total Gastos Registrados', len(gastos)],
+        ['', ''],
+        ['FINANZAS', ''],
+        ['Facturación Total', sum(f.get('total', 0) for f in facturas)],
+        ['Facturas Cobradas', sum(f.get('total', 0) for f in facturas if f.get('estado') == 'cobrada')],
+        ['Facturas Pendientes', sum(f.get('total', 0) for f in facturas if f.get('estado') in ['pendiente', 'enviada'])],
+        ['Gastos Totales', sum(g.get('importe', 0) for g in gastos)],
+        ['Pagos Pendientes', sum(p.get('importe', 0) for p in pagos if p.get('estado') == 'pendiente')],
+    ]
+    
+    for row_idx, (label, value) in enumerate(resumen_data, 1):
+        ws_resumen.cell(row=row_idx, column=1, value=label)
+        if isinstance(value, (int, float)) and row_idx > 10:
+            ws_resumen.cell(row=row_idx, column=2, value=f"{value:,.2f} €")
+        else:
+            ws_resumen.cell(row=row_idx, column=2, value=value)
+    
+    ws_resumen.column_dimensions['A'].width = 25
+    ws_resumen.column_dimensions['B'].width = 20
+    
+    # Hoja Clientes
+    ws_clientes = wb.create_sheet("Clientes")
+    headers = ['Nombre', 'Teléfono', 'Email', 'Dirección']
+    for col, header in enumerate(headers, 1):
+        cell = ws_clientes.cell(row=1, column=col, value=header)
+        apply_header_style(cell)
+    for row, c in enumerate(clientes, 2):
+        ws_clientes.cell(row=row, column=1, value=c.get('nombre', ''))
+        ws_clientes.cell(row=row, column=2, value=c.get('telefono', ''))
+        ws_clientes.cell(row=row, column=3, value=c.get('email', ''))
+        ws_clientes.cell(row=row, column=4, value=c.get('direccion', ''))
+    
+    # Hoja Obras
+    ws_obras = wb.create_sheet("Obras")
+    headers = ['Número', 'Título', 'Cliente', 'Estado', 'Presupuesto', 'Gastos', 'Margen']
+    for col, header in enumerate(headers, 1):
+        cell = ws_obras.cell(row=1, column=col, value=header)
+        apply_header_style(cell)
+    
+    gastos_por_obra = {}
+    for g in gastos:
+        obra_id = g.get('obra_id')
+        if obra_id:
+            gastos_por_obra[obra_id] = gastos_por_obra.get(obra_id, 0) + g.get('importe', 0)
+    
+    for row, o in enumerate(obras, 2):
+        presupuesto = o.get('presupuesto_previsto', 0)
+        gasto_obra = gastos_por_obra.get(o.get('id'), 0)
+        ws_obras.cell(row=row, column=1, value=o.get('numero', ''))
+        ws_obras.cell(row=row, column=2, value=o.get('titulo', ''))
+        ws_obras.cell(row=row, column=3, value=clientes_map.get(o.get('cliente_id'), ''))
+        ws_obras.cell(row=row, column=4, value=o.get('estado', ''))
+        ws_obras.cell(row=row, column=5, value=presupuesto)
+        ws_obras.cell(row=row, column=6, value=gasto_obra)
+        ws_obras.cell(row=row, column=7, value=presupuesto - gasto_obra)
+    
+    # Hoja Facturas
+    ws_facturas = wb.create_sheet("Facturas")
+    headers = ['Número', 'Cliente', 'Concepto', 'Estado', 'Total', 'Vencimiento']
+    for col, header in enumerate(headers, 1):
+        cell = ws_facturas.cell(row=1, column=col, value=header)
+        apply_header_style(cell)
+    for row, f in enumerate(facturas, 2):
+        ws_facturas.cell(row=row, column=1, value=f.get('numero', ''))
+        ws_facturas.cell(row=row, column=2, value=clientes_map.get(f.get('cliente_id'), ''))
+        ws_facturas.cell(row=row, column=3, value=f.get('concepto', ''))
+        ws_facturas.cell(row=row, column=4, value=f.get('estado', ''))
+        ws_facturas.cell(row=row, column=5, value=f.get('total', 0))
+        ws_facturas.cell(row=row, column=6, value=f.get('fecha_vencimiento', ''))
+    
+    # Ajustar anchos
+    for ws in [ws_clientes, ws_obras, ws_facturas]:
+        for col in ws.columns:
+            max_length = max(len(str(cell.value or '')) for cell in col)
+            ws.column_dimensions[col[0].column_letter].width = min(max_length + 2, 40)
+    
+    buffer = BytesIO()
+    wb.save(buffer)
+    buffer.seek(0)
+    
+    return StreamingResponse(
+        buffer,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": "attachment; filename=informe_completo_serama.xlsx"}
+    )
+
+# ==================== SEED DATA ROUTE ====================
+
+@api_router.post("/seed-demo-data")
+async def seed_demo_data(user: dict = Depends(get_current_user)):
+    """Genera datos de ejemplo para demostración"""
+    
+    # Check if data already exists
+    existing_clientes = await db.clientes.count_documents({})
+    if existing_clientes > 0:
+        return {"message": "Ya existen datos en el sistema", "clientes": existing_clientes}
+    
+    today = datetime.now(timezone.utc)
+    
+    # Clientes de ejemplo
+    clientes_data = [
+        {
+            "id": str(uuid.uuid4()),
+            "nombre": "María García López",
+            "telefono": "612 345 678",
+            "email": "maria.garcia@email.com",
+            "direccion": "Calle Mayor 45, 3º A, Barcelona",
+            "notas": "Cliente recurrente. Prefiere comunicación por WhatsApp.",
+            "created_at": (today - timedelta(days=90)).isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "nombre": "Carlos Rodríguez Martín",
+            "telefono": "634 567 890",
+            "email": "carlos.rodriguez@gmail.com",
+            "direccion": "Avda. Diagonal 234, 5º B, Barcelona",
+            "notas": "Inversor inmobiliario. Tiene 3 pisos para reformar.",
+            "created_at": (today - timedelta(days=60)).isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "nombre": "Ana Martínez Sánchez",
+            "telefono": "656 789 012",
+            "email": "ana.martinez@outlook.es",
+            "direccion": "Calle Aragón 156, 2º, Barcelona",
+            "notas": "Recomendada por María García.",
+            "created_at": (today - timedelta(days=30)).isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "nombre": "Comunidad Vecinos Eixample",
+            "telefono": "933 456 789",
+            "email": "comunidad.eixample@fincas.com",
+            "direccion": "Calle Valencia 89, Barcelona",
+            "notas": "Comunidad de 24 vecinos. Contactar con el administrador Sr. Pérez.",
+            "created_at": (today - timedelta(days=15)).isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "nombre": "Restaurant La Catalana",
+            "telefono": "932 345 678",
+            "email": "gerencia@lacatalana.es",
+            "direccion": "Rambla Catalunya 78, Barcelona",
+            "notas": "Local comercial. Obras preferiblemente de noche.",
+            "created_at": (today - timedelta(days=5)).isoformat()
+        }
+    ]
+    
+    for c in clientes_data:
+        await db.clientes.insert_one(c)
+    
+    # Presupuestos de ejemplo
+    presupuestos_data = [
+        {
+            "id": str(uuid.uuid4()),
+            "numero": "PRE-2025-0001",
+            "cliente_id": clientes_data[0]["id"],
+            "titulo": "Reforma integral baño principal",
+            "descripcion": "Reforma completa del baño principal incluyendo cambio de sanitarios, alicatado y fontanería.",
+            "items": [
+                {"descripcion": "Demolición y retirada", "cantidad": 1, "precio_unitario": 450},
+                {"descripcion": "Fontanería completa", "cantidad": 1, "precio_unitario": 1200},
+                {"descripcion": "Alicatado suelo y paredes", "cantidad": 18, "precio_unitario": 65},
+                {"descripcion": "Sanitarios (inodoro, lavabo, plato ducha)", "cantidad": 1, "precio_unitario": 1800},
+                {"descripcion": "Mampara de cristal", "cantidad": 1, "precio_unitario": 650}
+            ],
+            "total": 5270,
+            "estado": "aceptado",
+            "version": 1,
+            "validez_dias": 30,
+            "notas": "Incluye 2 años de garantía.",
+            "created_at": (today - timedelta(days=45)).isoformat(),
+            "updated_at": (today - timedelta(days=40)).isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "numero": "PRE-2025-0002",
+            "cliente_id": clientes_data[1]["id"],
+            "titulo": "Reforma cocina piso Diagonal",
+            "descripcion": "Reforma de cocina con cambio de mobiliario, encimera y electrodomésticos.",
+            "items": [
+                {"descripcion": "Demolición cocina existente", "cantidad": 1, "precio_unitario": 600},
+                {"descripcion": "Instalación eléctrica", "cantidad": 1, "precio_unitario": 800},
+                {"descripcion": "Fontanería", "cantidad": 1, "precio_unitario": 500},
+                {"descripcion": "Mobiliario cocina a medida", "cantidad": 1, "precio_unitario": 4500},
+                {"descripcion": "Encimera silestone", "cantidad": 3.5, "precio_unitario": 350},
+                {"descripcion": "Alicatado", "cantidad": 12, "precio_unitario": 55}
+            ],
+            "total": 8285,
+            "estado": "aceptado",
+            "version": 2,
+            "validez_dias": 30,
+            "notas": "Segunda versión tras ajuste de mobiliario.",
+            "created_at": (today - timedelta(days=30)).isoformat(),
+            "updated_at": (today - timedelta(days=25)).isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "numero": "PRE-2025-0003",
+            "cliente_id": clientes_data[2]["id"],
+            "titulo": "Pintura integral piso",
+            "descripcion": "Pintura de todas las estancias del piso (90m²).",
+            "items": [
+                {"descripcion": "Preparación superficies", "cantidad": 90, "precio_unitario": 4},
+                {"descripcion": "Pintura plástica paredes (2 manos)", "cantidad": 90, "precio_unitario": 8},
+                {"descripcion": "Pintura techos", "cantidad": 90, "precio_unitario": 6},
+                {"descripcion": "Lacado puertas (6 uds)", "cantidad": 6, "precio_unitario": 85}
+            ],
+            "total": 2130,
+            "estado": "enviado",
+            "version": 1,
+            "validez_dias": 15,
+            "notas": "",
+            "created_at": (today - timedelta(days=10)).isoformat(),
+            "updated_at": (today - timedelta(days=10)).isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "numero": "PRE-2025-0004",
+            "cliente_id": clientes_data[3]["id"],
+            "titulo": "Rehabilitación fachada edificio",
+            "descripcion": "Rehabilitación completa de fachada con andamios, reparación de grietas y pintura.",
+            "items": [
+                {"descripcion": "Montaje/desmontaje andamios", "cantidad": 1, "precio_unitario": 4500},
+                {"descripcion": "Reparación grietas y desperfectos", "cantidad": 1, "precio_unitario": 3200},
+                {"descripcion": "Pintura fachada (450m²)", "cantidad": 450, "precio_unitario": 18},
+                {"descripcion": "Impermeabilización cornisas", "cantidad": 1, "precio_unitario": 1800}
+            ],
+            "total": 17600,
+            "estado": "enviado",
+            "version": 1,
+            "validez_dias": 30,
+            "notas": "Pendiente de aprobación en junta de vecinos.",
+            "created_at": (today - timedelta(days=5)).isoformat(),
+            "updated_at": (today - timedelta(days=5)).isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "numero": "PRE-2025-0005",
+            "cliente_id": clientes_data[4]["id"],
+            "titulo": "Reforma aseos restaurante",
+            "descripcion": "Reforma de aseos públicos del restaurante.",
+            "items": [
+                {"descripcion": "Demolición y preparación", "cantidad": 1, "precio_unitario": 800},
+                {"descripcion": "Fontanería", "cantidad": 1, "precio_unitario": 1500},
+                {"descripcion": "Alicatado", "cantidad": 35, "precio_unitario": 55},
+                {"descripcion": "Sanitarios comerciales", "cantidad": 1, "precio_unitario": 2200},
+                {"descripcion": "Instalación eléctrica", "cantidad": 1, "precio_unitario": 600}
+            ],
+            "total": 7025,
+            "estado": "borrador",
+            "version": 1,
+            "validez_dias": 20,
+            "notas": "Trabajos nocturnos (22h-06h).",
+            "created_at": today.isoformat(),
+            "updated_at": today.isoformat()
+        }
+    ]
+    
+    for p in presupuestos_data:
+        await db.presupuestos.insert_one(p)
+    
+    # Obras de ejemplo (basadas en presupuestos aceptados)
+    obras_data = [
+        {
+            "id": str(uuid.uuid4()),
+            "numero": "OBR-2025-0001",
+            "cliente_id": clientes_data[0]["id"],
+            "presupuesto_id": presupuestos_data[0]["id"],
+            "titulo": "Reforma baño María García",
+            "direccion": "Calle Mayor 45, 3º A, Barcelona",
+            "descripcion": "Reforma integral del baño principal.",
+            "fecha_inicio": (today - timedelta(days=35)).strftime("%Y-%m-%d"),
+            "fecha_fin_prevista": (today - timedelta(days=14)).strftime("%Y-%m-%d"),
+            "fecha_fin_real": (today - timedelta(days=12)).strftime("%Y-%m-%d"),
+            "estado": "finalizada",
+            "presupuesto_previsto": 5270,
+            "notas": "Obra completada satisfactoriamente.",
+            "created_at": (today - timedelta(days=35)).isoformat(),
+            "updated_at": (today - timedelta(days=12)).isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "numero": "OBR-2025-0002",
+            "cliente_id": clientes_data[1]["id"],
+            "presupuesto_id": presupuestos_data[1]["id"],
+            "titulo": "Reforma cocina Diagonal",
+            "direccion": "Avda. Diagonal 234, 5º B, Barcelona",
+            "descripcion": "Reforma completa de cocina.",
+            "fecha_inicio": (today - timedelta(days=20)).strftime("%Y-%m-%d"),
+            "fecha_fin_prevista": (today + timedelta(days=10)).strftime("%Y-%m-%d"),
+            "estado": "en_curso",
+            "presupuesto_previsto": 8285,
+            "notas": "En progreso. Mobiliario llegará el viernes.",
+            "created_at": (today - timedelta(days=20)).isoformat(),
+            "updated_at": (today - timedelta(days=2)).isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "numero": "OBR-2025-0003",
+            "cliente_id": clientes_data[1]["id"],
+            "titulo": "Pintura piso Gracia",
+            "direccion": "Calle Verdi 34, 1º, Barcelona",
+            "descripcion": "Pintura completa de piso de 75m².",
+            "fecha_inicio": (today - timedelta(days=5)).strftime("%Y-%m-%d"),
+            "fecha_fin_prevista": (today + timedelta(days=3)).strftime("%Y-%m-%d"),
+            "estado": "en_curso",
+            "presupuesto_previsto": 1800,
+            "notas": "Segundo piso del mismo cliente.",
+            "created_at": (today - timedelta(days=5)).isoformat(),
+            "updated_at": (today - timedelta(days=1)).isoformat()
+        }
+    ]
+    
+    for o in obras_data:
+        await db.obras.insert_one(o)
+    
+    # Gastos de ejemplo
+    gastos_data = [
+        # Gastos obra 1 (baño finalizado)
+        {"id": str(uuid.uuid4()), "obra_id": obras_data[0]["id"], "proveedor": "Roca Sanitarios", "concepto": "Sanitarios completos", "importe": 1450, "fecha": (today - timedelta(days=30)).strftime("%Y-%m-%d"), "categoria": "material", "factura_proveedor": "ROCA-2025-1234", "created_at": (today - timedelta(days=30)).isoformat()},
+        {"id": str(uuid.uuid4()), "obra_id": obras_data[0]["id"], "proveedor": "Porcelanosa", "concepto": "Azulejos y pavimento", "importe": 890, "fecha": (today - timedelta(days=28)).strftime("%Y-%m-%d"), "categoria": "material", "factura_proveedor": "POR-45678", "created_at": (today - timedelta(days=28)).isoformat()},
+        {"id": str(uuid.uuid4()), "obra_id": obras_data[0]["id"], "proveedor": "Fontanería Pérez", "concepto": "Material fontanería", "importe": 320, "fecha": (today - timedelta(days=25)).strftime("%Y-%m-%d"), "categoria": "material", "created_at": (today - timedelta(days=25)).isoformat()},
+        {"id": str(uuid.uuid4()), "obra_id": obras_data[0]["id"], "proveedor": "Operario Juan", "concepto": "Mano de obra fontanería", "importe": 600, "fecha": (today - timedelta(days=20)).strftime("%Y-%m-%d"), "categoria": "mano_obra", "created_at": (today - timedelta(days=20)).isoformat()},
+        {"id": str(uuid.uuid4()), "obra_id": obras_data[0]["id"], "proveedor": "Cristalería Moderna", "concepto": "Mampara ducha", "importe": 520, "fecha": (today - timedelta(days=15)).strftime("%Y-%m-%d"), "categoria": "material", "factura_proveedor": "CM-2025-089", "created_at": (today - timedelta(days=15)).isoformat()},
+        
+        # Gastos obra 2 (cocina en curso)
+        {"id": str(uuid.uuid4()), "obra_id": obras_data[1]["id"], "proveedor": "Contenedores BCN", "concepto": "Contenedor escombros", "importe": 180, "fecha": (today - timedelta(days=18)).strftime("%Y-%m-%d"), "categoria": "transporte", "created_at": (today - timedelta(days=18)).isoformat()},
+        {"id": str(uuid.uuid4()), "obra_id": obras_data[1]["id"], "proveedor": "Electricidad Rápida", "concepto": "Material eléctrico", "importe": 340, "fecha": (today - timedelta(days=15)).strftime("%Y-%m-%d"), "categoria": "material", "factura_proveedor": "ER-7890", "created_at": (today - timedelta(days=15)).isoformat()},
+        {"id": str(uuid.uuid4()), "obra_id": obras_data[1]["id"], "proveedor": "Cocinas Modernas SL", "concepto": "Anticipo mobiliario cocina", "importe": 2250, "fecha": (today - timedelta(days=12)).strftime("%Y-%m-%d"), "categoria": "material", "factura_proveedor": "CMOD-2025-456", "created_at": (today - timedelta(days=12)).isoformat()},
+        {"id": str(uuid.uuid4()), "obra_id": obras_data[1]["id"], "proveedor": "Operario Miguel", "concepto": "Jornales demolición y albañilería", "importe": 720, "fecha": (today - timedelta(days=10)).strftime("%Y-%m-%d"), "categoria": "mano_obra", "created_at": (today - timedelta(days=10)).isoformat()},
+        
+        # Gastos obra 3 (pintura)
+        {"id": str(uuid.uuid4()), "obra_id": obras_data[2]["id"], "proveedor": "Pinturas Titan", "concepto": "Pintura plástica y esmalte", "importe": 285, "fecha": (today - timedelta(days=4)).strftime("%Y-%m-%d"), "categoria": "material", "factura_proveedor": "TITAN-34521", "created_at": (today - timedelta(days=4)).isoformat()},
+        {"id": str(uuid.uuid4()), "obra_id": obras_data[2]["id"], "proveedor": "Ferretería Central", "concepto": "Rodillos, brochas, cinta", "importe": 65, "fecha": (today - timedelta(days=4)).strftime("%Y-%m-%d"), "categoria": "material", "created_at": (today - timedelta(days=4)).isoformat()},
+    ]
+    
+    for g in gastos_data:
+        await db.gastos.insert_one(g)
+    
+    # Facturas de ejemplo
+    facturas_data = [
+        {
+            "id": str(uuid.uuid4()),
+            "numero": "FAC-2025-0001",
+            "obra_id": obras_data[0]["id"],
+            "cliente_id": clientes_data[0]["id"],
+            "concepto": "Reforma integral baño - Calle Mayor 45",
+            "items": [
+                {"descripcion": "Reforma baño según presupuesto PRE-2025-0001", "cantidad": 1, "precio_unitario": 5270}
+            ],
+            "subtotal": 5270,
+            "iva": 21,
+            "total": 6376.70,
+            "estado": "cobrada",
+            "fecha_emision": (today - timedelta(days=10)).strftime("%Y-%m-%d"),
+            "fecha_vencimiento": (today + timedelta(days=20)).strftime("%Y-%m-%d"),
+            "notas": "",
+            "created_at": (today - timedelta(days=10)).isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "numero": "FAC-2025-0002",
+            "obra_id": obras_data[1]["id"],
+            "cliente_id": clientes_data[1]["id"],
+            "concepto": "Anticipo 50% - Reforma cocina Diagonal",
+            "items": [
+                {"descripcion": "Anticipo 50% obra cocina según PRE-2025-0002", "cantidad": 1, "precio_unitario": 4142.50}
+            ],
+            "subtotal": 4142.50,
+            "iva": 21,
+            "total": 5012.43,
+            "estado": "cobrada",
+            "fecha_emision": (today - timedelta(days=18)).strftime("%Y-%m-%d"),
+            "fecha_vencimiento": (today - timedelta(days=3)).strftime("%Y-%m-%d"),
+            "notas": "Primer pago de dos.",
+            "created_at": (today - timedelta(days=18)).isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "numero": "FAC-2025-0003",
+            "obra_id": obras_data[2]["id"],
+            "cliente_id": clientes_data[1]["id"],
+            "concepto": "Pintura piso Verdi 34",
+            "items": [
+                {"descripcion": "Pintura completa piso 75m²", "cantidad": 1, "precio_unitario": 1800}
+            ],
+            "subtotal": 1800,
+            "iva": 21,
+            "total": 2178,
+            "estado": "enviada",
+            "fecha_emision": (today - timedelta(days=2)).strftime("%Y-%m-%d"),
+            "fecha_vencimiento": (today + timedelta(days=28)).strftime("%Y-%m-%d"),
+            "notas": "",
+            "created_at": (today - timedelta(days=2)).isoformat()
+        }
+    ]
+    
+    for f in facturas_data:
+        await db.facturas.insert_one(f)
+    
+    # Pagos a proveedores
+    pagos_data = [
+        {
+            "id": str(uuid.uuid4()),
+            "proveedor": "Cocinas Modernas SL",
+            "concepto": "Resto mobiliario cocina Diagonal",
+            "importe": 2250,
+            "fecha_vencimiento": (today + timedelta(days=5)).strftime("%Y-%m-%d"),
+            "estado": "pendiente",
+            "obra_id": obras_data[1]["id"],
+            "notas": "Pagar al recibir mobiliario.",
+            "created_at": (today - timedelta(days=12)).isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "proveedor": "Pinturas Titan",
+            "concepto": "Factura pintura febrero",
+            "importe": 285,
+            "fecha_vencimiento": (today + timedelta(days=25)).strftime("%Y-%m-%d"),
+            "estado": "pendiente",
+            "obra_id": obras_data[2]["id"],
+            "created_at": (today - timedelta(days=4)).isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "proveedor": "Roca Sanitarios",
+            "concepto": "Factura sanitarios baño Mayor 45",
+            "importe": 1450,
+            "fecha_vencimiento": (today - timedelta(days=5)).strftime("%Y-%m-%d"),
+            "fecha_pago": (today - timedelta(days=6)).strftime("%Y-%m-%d"),
+            "estado": "pagado",
+            "obra_id": obras_data[0]["id"],
+            "created_at": (today - timedelta(days=30)).isoformat()
+        }
+    ]
+    
+    for p in pagos_data:
+        await db.pagos.insert_one(p)
+    
+    # Incidencias de ejemplo
+    incidencias_data = [
+        {
+            "id": str(uuid.uuid4()),
+            "obra_id": obras_data[1]["id"],
+            "titulo": "Retraso entrega mobiliario",
+            "descripcion": "El proveedor de cocinas ha comunicado retraso de 3 días en la entrega del mobiliario por falta de stock de tiradores.",
+            "gravedad": "media",
+            "estado": "en_proceso",
+            "resolucion": "",
+            "created_at": (today - timedelta(days=3)).isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "obra_id": obras_data[0]["id"],
+            "titulo": "Fuga detectada en conexión",
+            "descripcion": "La cliente reportó una pequeña fuga en la conexión del lavabo 5 días después de finalizar la obra.",
+            "gravedad": "alta",
+            "estado": "resuelta",
+            "resolucion": "Se acudió el mismo día y se reparó la junta defectuosa. Sin coste para el cliente por garantía.",
+            "fecha_resolucion": (today - timedelta(days=5)).strftime("%Y-%m-%d"),
+            "created_at": (today - timedelta(days=7)).isoformat()
+        }
+    ]
+    
+    for i in incidencias_data:
+        await db.incidencias.insert_one(i)
+    
+    # Pendientes de ejemplo
+    pendientes_data = [
+        {
+            "id": str(uuid.uuid4()),
+            "titulo": "Llamar a Carlos para confirmar fecha fin cocina",
+            "descripcion": "Confirmar si el viernes 10 le viene bien la entrega de llaves.",
+            "obra_id": obras_data[1]["id"],
+            "prioridad": "alta",
+            "fecha_limite": (today + timedelta(days=2)).strftime("%Y-%m-%d"),
+            "completado": False,
+            "created_at": today.isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "titulo": "Comprar cinta de carrocero",
+            "descripcion": "Para la obra de pintura en Verdi.",
+            "obra_id": obras_data[2]["id"],
+            "prioridad": "media",
+            "fecha_limite": today.strftime("%Y-%m-%d"),
+            "completado": False,
+            "created_at": (today - timedelta(days=1)).isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "titulo": "Enviar presupuesto fachada a comunidad",
+            "descripcion": "Enviar por email antes de la junta del jueves.",
+            "prioridad": "alta",
+            "fecha_limite": (today + timedelta(days=1)).strftime("%Y-%m-%d"),
+            "completado": False,
+            "created_at": (today - timedelta(days=2)).isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "titulo": "Revisar presupuesto restaurante",
+            "descripcion": "Ajustar precios y finalizar borrador.",
+            "prioridad": "media",
+            "fecha_limite": (today + timedelta(days=3)).strftime("%Y-%m-%d"),
+            "completado": False,
+            "created_at": today.isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "titulo": "Cobrar factura María García",
+            "descripcion": "",
+            "prioridad": "baja",
+            "completado": True,
+            "created_at": (today - timedelta(days=10)).isoformat()
+        }
+    ]
+    
+    for t in pendientes_data:
+        await db.pendientes.insert_one(t)
+    
+    return {
+        "message": "Datos de demostración creados exitosamente",
+        "resumen": {
+            "clientes": len(clientes_data),
+            "presupuestos": len(presupuestos_data),
+            "obras": len(obras_data),
+            "gastos": len(gastos_data),
+            "facturas": len(facturas_data),
+            "pagos": len(pagos_data),
+            "incidencias": len(incidencias_data),
+            "pendientes": len(pendientes_data)
+        }
+    }
 
 # Include router
 app.include_router(api_router)
