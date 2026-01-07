@@ -812,6 +812,393 @@ async def get_actividad_reciente(user: dict = Depends(get_current_user)):
     
     return sorted(actividad, key=lambda x: x.get("fecha", ""), reverse=True)[:10]
 
+@api_router.get("/dashboard/tendencias")
+async def get_tendencias(user: dict = Depends(get_current_user)):
+    """Obtiene datos de tendencias para gráficos (últimos 6 meses)"""
+    today = datetime.now(timezone.utc)
+    
+    # Generar últimos 6 meses
+    meses = []
+    for i in range(5, -1, -1):
+        fecha = today - timedelta(days=i*30)
+        meses.append({
+            "mes": fecha.strftime("%Y-%m"),
+            "nombre": fecha.strftime("%b %Y"),
+            "inicio": (fecha.replace(day=1)).strftime("%Y-%m-%d"),
+            "fin": ((fecha.replace(day=28) + timedelta(days=4)).replace(day=1) - timedelta(days=1)).strftime("%Y-%m-%d")
+        })
+    
+    tendencias = []
+    for mes in meses:
+        # Ingresos (facturas cobradas en el mes)
+        facturas_mes = await db.facturas.find({
+            "estado": "cobrada",
+            "fecha_emision": {"$gte": mes["inicio"], "$lte": mes["fin"]}
+        }, {"_id": 0}).to_list(1000)
+        ingresos = sum(f.get("total", 0) for f in facturas_mes)
+        
+        # Gastos del mes
+        gastos_mes = await db.gastos.find({
+            "fecha": {"$gte": mes["inicio"], "$lte": mes["fin"]}
+        }, {"_id": 0}).to_list(1000)
+        gastos = sum(g.get("importe", 0) for g in gastos_mes)
+        
+        # Presupuestos aceptados
+        presupuestos_mes = await db.presupuestos.count_documents({
+            "estado": "aceptado",
+            "updated_at": {"$gte": mes["inicio"], "$lte": mes["fin"]}
+        })
+        
+        # Obras finalizadas
+        obras_finalizadas = await db.obras.count_documents({
+            "estado": "finalizada",
+            "fecha_fin_real": {"$gte": mes["inicio"], "$lte": mes["fin"]}
+        })
+        
+        tendencias.append({
+            "mes": mes["nombre"],
+            "ingresos": ingresos,
+            "gastos": gastos,
+            "margen": ingresos - gastos,
+            "presupuestos_aceptados": presupuestos_mes,
+            "obras_finalizadas": obras_finalizadas
+        })
+    
+    return tendencias
+
+@api_router.get("/dashboard/objetivos")
+async def get_objetivos(user: dict = Depends(get_current_user)):
+    """Obtiene el progreso hacia los objetivos"""
+    today = datetime.now(timezone.utc)
+    
+    # Fechas para cálculos
+    year_start = today.replace(month=1, day=1).strftime("%Y-%m-%d")
+    month_start = today.replace(day=1).strftime("%Y-%m-%d")
+    
+    # Calcular trimestre actual
+    quarter = (today.month - 1) // 3
+    quarter_start_month = quarter * 3 + 1
+    quarter_start = today.replace(month=quarter_start_month, day=1).strftime("%Y-%m-%d")
+    
+    today_str = today.strftime("%Y-%m-%d")
+    
+    # Obtener objetivos guardados o usar defaults
+    objetivos_doc = await db.objetivos.find_one({"year": today.year}, {"_id": 0})
+    if not objetivos_doc:
+        objetivos_doc = {
+            "year": today.year,
+            "facturacion_anual": 150000,
+            "facturacion_mensual": 12500,
+            "facturacion_trimestral": 37500,
+            "obras_mes": 3,
+            "margen_objetivo": 35  # porcentaje
+        }
+    
+    # Facturación año actual
+    facturas_year = await db.facturas.find({
+        "estado": "cobrada",
+        "fecha_emision": {"$gte": year_start}
+    }, {"_id": 0}).to_list(1000)
+    facturacion_anual = sum(f.get("total", 0) for f in facturas_year)
+    
+    # Facturación mes actual
+    facturas_mes = await db.facturas.find({
+        "estado": "cobrada",
+        "fecha_emision": {"$gte": month_start}
+    }, {"_id": 0}).to_list(1000)
+    facturacion_mensual = sum(f.get("total", 0) for f in facturas_mes)
+    
+    # Facturación trimestre actual
+    facturas_trimestre = await db.facturas.find({
+        "estado": "cobrada",
+        "fecha_emision": {"$gte": quarter_start}
+    }, {"_id": 0}).to_list(1000)
+    facturacion_trimestral = sum(f.get("total", 0) for f in facturas_trimestre)
+    
+    # Obras finalizadas este mes
+    obras_mes = await db.obras.count_documents({
+        "estado": "finalizada",
+        "fecha_fin_real": {"$gte": month_start}
+    })
+    
+    # Margen promedio (ingresos - gastos) / ingresos * 100
+    gastos_year = await db.gastos.find({
+        "fecha": {"$gte": year_start}
+    }, {"_id": 0}).to_list(5000)
+    total_gastos = sum(g.get("importe", 0) for g in gastos_year)
+    margen_real = ((facturacion_anual - total_gastos) / facturacion_anual * 100) if facturacion_anual > 0 else 0
+    
+    return {
+        "objetivos": {
+            "facturacion_anual": objetivos_doc.get("facturacion_anual", 150000),
+            "facturacion_mensual": objetivos_doc.get("facturacion_mensual", 12500),
+            "facturacion_trimestral": objetivos_doc.get("facturacion_trimestral", 37500),
+            "obras_mes": objetivos_doc.get("obras_mes", 3),
+            "margen_objetivo": objetivos_doc.get("margen_objetivo", 35)
+        },
+        "progreso": {
+            "facturacion_anual": facturacion_anual,
+            "facturacion_mensual": facturacion_mensual,
+            "facturacion_trimestral": facturacion_trimestral,
+            "obras_mes": obras_mes,
+            "margen_real": round(margen_real, 1)
+        },
+        "porcentajes": {
+            "anual": round((facturacion_anual / objetivos_doc.get("facturacion_anual", 150000)) * 100, 1),
+            "mensual": round((facturacion_mensual / objetivos_doc.get("facturacion_mensual", 12500)) * 100, 1),
+            "trimestral": round((facturacion_trimestral / objetivos_doc.get("facturacion_trimestral", 37500)) * 100, 1),
+            "obras": round((obras_mes / objetivos_doc.get("obras_mes", 3)) * 100, 1) if objetivos_doc.get("obras_mes", 3) > 0 else 0
+        }
+    }
+
+class ObjetivosUpdate(BaseModel):
+    facturacion_anual: float = 150000
+    facturacion_mensual: float = 12500
+    facturacion_trimestral: float = 37500
+    obras_mes: int = 3
+    margen_objetivo: float = 35
+
+@api_router.put("/dashboard/objetivos")
+async def update_objetivos(objetivos: ObjetivosUpdate, user: dict = Depends(get_current_user)):
+    """Actualiza los objetivos del año actual"""
+    today = datetime.now(timezone.utc)
+    
+    await db.objetivos.update_one(
+        {"year": today.year},
+        {"$set": {
+            "year": today.year,
+            **objetivos.model_dump()
+        }},
+        upsert=True
+    )
+    
+    return {"message": "Objetivos actualizados"}
+
+# ==================== CALCULADORA ROI ====================
+
+class CalculoROI(BaseModel):
+    tipo_trabajo: str  # reforma_bano, reforma_cocina, reforma_integral, pintura, fachada, pladur, otros
+    metros_cuadrados: float = 0
+    coste_materiales: float = 0
+    horas_mano_obra: float = 0
+    coste_hora: float = 25
+    otros_gastos: float = 0  # transporte, alquiler herramientas, etc.
+    precio_cliente: float = 0
+    margen_deseado: float = 35  # porcentaje
+
+@api_router.post("/calculadora/roi")
+async def calcular_roi(datos: CalculoROI, user: dict = Depends(get_current_user)):
+    """Calcula el ROI y métricas para un trabajo de reforma"""
+    
+    # Precios orientativos por m² según tipo de trabajo SERAMA
+    precios_mercado = {
+        "reforma_bano": {"min": 800, "max": 1500, "medio": 1100},
+        "reforma_cocina": {"min": 600, "max": 1200, "medio": 850},
+        "reforma_integral": {"min": 500, "max": 900, "medio": 700},
+        "pintura": {"min": 12, "max": 25, "medio": 18},
+        "fachada": {"min": 35, "max": 60, "medio": 45},
+        "pladur": {"min": 25, "max": 50, "medio": 35},
+        "albanileria": {"min": 40, "max": 80, "medio": 55},
+        "fontaneria": {"min": 0, "max": 0, "medio": 0},  # por trabajo, no m²
+        "electricidad": {"min": 0, "max": 0, "medio": 0},
+        "otros": {"min": 30, "max": 70, "medio": 50}
+    }
+    
+    # Calcular costes totales
+    coste_mano_obra = datos.horas_mano_obra * datos.coste_hora
+    coste_total = datos.coste_materiales + coste_mano_obra + datos.otros_gastos
+    
+    # Si no se proporciona precio cliente, calcularlo con margen deseado
+    if datos.precio_cliente <= 0:
+        precio_sugerido = coste_total / (1 - datos.margen_deseado / 100)
+    else:
+        precio_sugerido = datos.precio_cliente
+    
+    # Calcular métricas
+    beneficio_bruto = precio_sugerido - coste_total
+    margen_real = (beneficio_bruto / precio_sugerido * 100) if precio_sugerido > 0 else 0
+    roi = (beneficio_bruto / coste_total * 100) if coste_total > 0 else 0
+    
+    # Precio por m² si aplica
+    precio_m2 = precio_sugerido / datos.metros_cuadrados if datos.metros_cuadrados > 0 else 0
+    coste_m2 = coste_total / datos.metros_cuadrados if datos.metros_cuadrados > 0 else 0
+    
+    # Comparación con mercado
+    ref_mercado = precios_mercado.get(datos.tipo_trabajo, precios_mercado["otros"])
+    comparacion_mercado = ""
+    if ref_mercado["medio"] > 0 and datos.metros_cuadrados > 0:
+        if precio_m2 < ref_mercado["min"]:
+            comparacion_mercado = "bajo"
+        elif precio_m2 > ref_mercado["max"]:
+            comparacion_mercado = "alto"
+        else:
+            comparacion_mercado = "competitivo"
+    
+    # Beneficio por hora trabajada
+    beneficio_por_hora = beneficio_bruto / datos.horas_mano_obra if datos.horas_mano_obra > 0 else 0
+    
+    return {
+        "resumen": {
+            "coste_total": round(coste_total, 2),
+            "precio_sugerido": round(precio_sugerido, 2),
+            "beneficio_bruto": round(beneficio_bruto, 2),
+            "margen_porcentaje": round(margen_real, 1),
+            "roi_porcentaje": round(roi, 1)
+        },
+        "desglose_costes": {
+            "materiales": round(datos.coste_materiales, 2),
+            "mano_obra": round(coste_mano_obra, 2),
+            "otros": round(datos.otros_gastos, 2)
+        },
+        "metricas_avanzadas": {
+            "precio_m2": round(precio_m2, 2),
+            "coste_m2": round(coste_m2, 2),
+            "beneficio_por_hora": round(beneficio_por_hora, 2),
+            "horas_totales": datos.horas_mano_obra
+        },
+        "comparacion_mercado": {
+            "tipo_trabajo": datos.tipo_trabajo,
+            "precio_min_mercado": ref_mercado["min"],
+            "precio_max_mercado": ref_mercado["max"],
+            "precio_medio_mercado": ref_mercado["medio"],
+            "tu_precio_m2": round(precio_m2, 2),
+            "posicion": comparacion_mercado
+        },
+        "recomendaciones": generar_recomendaciones_roi(margen_real, roi, comparacion_mercado, beneficio_por_hora)
+    }
+
+def generar_recomendaciones_roi(margen, roi, posicion_mercado, beneficio_hora):
+    """Genera recomendaciones basadas en los cálculos"""
+    recomendaciones = []
+    
+    if margen < 20:
+        recomendaciones.append({
+            "tipo": "warning",
+            "mensaje": f"Margen bajo ({margen:.1f}%). Considera aumentar el precio o reducir costes."
+        })
+    elif margen > 50:
+        recomendaciones.append({
+            "tipo": "info",
+            "mensaje": f"Margen muy alto ({margen:.1f}%). Podrías ser más competitivo."
+        })
+    else:
+        recomendaciones.append({
+            "tipo": "success",
+            "mensaje": f"Margen saludable ({margen:.1f}%). Buen equilibrio precio-coste."
+        })
+    
+    if roi < 30:
+        recomendaciones.append({
+            "tipo": "warning",
+            "mensaje": f"ROI bajo ({roi:.1f}%). El retorno de inversión es limitado."
+        })
+    elif roi > 100:
+        recomendaciones.append({
+            "tipo": "success",
+            "mensaje": f"ROI excelente ({roi:.1f}%). Gran rentabilidad del proyecto."
+        })
+    
+    if posicion_mercado == "bajo":
+        recomendaciones.append({
+            "tipo": "warning",
+            "mensaje": "Precio por debajo del mercado. Podrías aumentar sin perder competitividad."
+        })
+    elif posicion_mercado == "alto":
+        recomendaciones.append({
+            "tipo": "info",
+            "mensaje": "Precio por encima del mercado. Asegúrate de ofrecer valor añadido."
+        })
+    
+    if beneficio_hora < 15:
+        recomendaciones.append({
+            "tipo": "warning",
+            "mensaje": f"Beneficio por hora bajo ({beneficio_hora:.1f}€). Evalúa eficiencia del trabajo."
+        })
+    elif beneficio_hora > 40:
+        recomendaciones.append({
+            "tipo": "success",
+            "mensaje": f"Excelente beneficio por hora ({beneficio_hora:.1f}€)."
+        })
+    
+    return recomendaciones
+
+@api_router.get("/calculadora/precios-referencia")
+async def get_precios_referencia(user: dict = Depends(get_current_user)):
+    """Obtiene precios de referencia del mercado para diferentes tipos de trabajo"""
+    return {
+        "tipos_trabajo": [
+            {
+                "id": "reforma_bano",
+                "nombre": "Reforma Baño Completo",
+                "unidad": "€/m²",
+                "min": 800,
+                "max": 1500,
+                "medio": 1100,
+                "descripcion": "Incluye sanitarios, alicatado, fontanería"
+            },
+            {
+                "id": "reforma_cocina",
+                "nombre": "Reforma Cocina",
+                "unidad": "€/m²",
+                "min": 600,
+                "max": 1200,
+                "medio": 850,
+                "descripcion": "Incluye mobiliario, encimera, electrodomésticos"
+            },
+            {
+                "id": "reforma_integral",
+                "nombre": "Reforma Integral Vivienda",
+                "unidad": "€/m²",
+                "min": 500,
+                "max": 900,
+                "medio": 700,
+                "descripcion": "Reforma completa incluyendo instalaciones"
+            },
+            {
+                "id": "pintura",
+                "nombre": "Pintura",
+                "unidad": "€/m²",
+                "min": 12,
+                "max": 25,
+                "medio": 18,
+                "descripcion": "Pintura interior paredes y techos"
+            },
+            {
+                "id": "fachada",
+                "nombre": "Rehabilitación Fachada",
+                "unidad": "€/m²",
+                "min": 35,
+                "max": 60,
+                "medio": 45,
+                "descripcion": "Reparación, impermeabilización y pintura"
+            },
+            {
+                "id": "pladur",
+                "nombre": "Pladur / Tabiques",
+                "unidad": "€/m²",
+                "min": 25,
+                "max": 50,
+                "medio": 35,
+                "descripcion": "Tabiques, techos, trasdosados"
+            },
+            {
+                "id": "albanileria",
+                "nombre": "Albañilería General",
+                "unidad": "€/m²",
+                "min": 40,
+                "max": 80,
+                "medio": 55,
+                "descripcion": "Trabajos varios de albañilería"
+            }
+        ],
+        "costes_hora_referencia": {
+            "oficial_1a": 22,
+            "oficial_2a": 18,
+            "peon": 14,
+            "especialista": 28
+        }
+    }
+
 # ==================== PDF GENERATION ====================
 
 @api_router.get("/presupuestos/{presupuesto_id}/pdf")
