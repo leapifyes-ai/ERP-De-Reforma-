@@ -29,6 +29,7 @@ const navItems = [
   { path: '/pagos', icon: CreditCard, label: 'Pagos' },
   { path: '/incidencias', icon: AlertTriangle, label: 'Incidencias' },
   { path: '/pendientes', icon: CheckSquare, label: 'Pendientes' },
+  { path: '/calculadora', icon: Calculator, label: 'Calculadora ROI' },
 ];
 
 const Layout = ({ children }) => {
