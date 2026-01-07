@@ -114,6 +114,36 @@ const DashboardPage = () => {
     }
   };
 
+  const handleSeedDemo = async () => {
+    try {
+      const response = await seedDemoData();
+      toast.success('Datos de demostración creados');
+      loadData(); // Reload dashboard
+    } catch (error) {
+      if (error.response?.data?.message?.includes('Ya existen')) {
+        toast.info('Ya existen datos en el sistema');
+      } else {
+        toast.error('Error al crear datos de demostración');
+      }
+    }
+  };
+
+  const handleExport = (type) => {
+    const token = localStorage.getItem('token');
+    let url;
+    switch(type) {
+      case 'clientes': url = exportAPI.clientes(); break;
+      case 'presupuestos': url = exportAPI.presupuestos(); break;
+      case 'obras': url = exportAPI.obras(); break;
+      case 'facturas': url = exportAPI.facturas(); break;
+      case 'gastos': url = exportAPI.gastos(); break;
+      case 'completo': url = exportAPI.informeCompleto(); break;
+      default: return;
+    }
+    window.open(`${url}?token=${token}`, '_blank');
+    toast.success('Descargando archivo Excel...');
+  };
+
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64" data-testid="dashboard-loading">
