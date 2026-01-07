@@ -185,12 +185,12 @@ const GastosPage = () => {
             data-testid="search-gastos-input"
           />
         </div>
-        <Select value={filterObra} onValueChange={setFilterObra}>
+        <Select value={filterObra || "all"} onValueChange={(v) => setFilterObra(v === "all" ? "" : v)}>
           <SelectTrigger className="w-[250px]" data-testid="filter-obra-select">
             <SelectValue placeholder="Filtrar por obra" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="">Todas las obras</SelectItem>
+            <SelectItem value="all">Todas las obras</SelectItem>
             {obras.map((o) => (
               <SelectItem key={o.id} value={o.id}>{o.numero} - {o.titulo}</SelectItem>
             ))}

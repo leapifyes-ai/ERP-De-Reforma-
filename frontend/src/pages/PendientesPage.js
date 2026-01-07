@@ -345,14 +345,14 @@ const PendientesPage = () => {
             <div className="space-y-2">
               <Label>Obra (opcional)</Label>
               <Select
-                value={formData.obra_id}
-                onValueChange={(value) => setFormData({ ...formData, obra_id: value })}
+                value={formData.obra_id || "none"}
+                onValueChange={(value) => setFormData({ ...formData, obra_id: value === "none" ? "" : value })}
               >
                 <SelectTrigger data-testid="pendiente-obra-select">
                   <SelectValue placeholder="Vincular a obra" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">Sin obra</SelectItem>
+                  <SelectItem value="none">Sin obra</SelectItem>
                   {obras.map((o) => (
                     <SelectItem key={o.id} value={o.id}>{o.numero} - {o.titulo}</SelectItem>
                   ))}

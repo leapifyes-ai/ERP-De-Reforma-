@@ -344,12 +344,13 @@ const ObrasPage = () => {
               <div className="space-y-2">
                 <Label>Presupuesto (opcional)</Label>
                 <Select
-                  value={formData.presupuesto_id}
+                  value={formData.presupuesto_id || "none"}
                   onValueChange={(value) => {
-                    const pres = presupuestos.find(p => p.id === value);
+                    const actualValue = value === "none" ? "" : value;
+                    const pres = presupuestos.find(p => p.id === actualValue);
                     setFormData({ 
                       ...formData, 
-                      presupuesto_id: value,
+                      presupuesto_id: actualValue,
                       presupuesto_previsto: pres?.total || formData.presupuesto_previsto
                     });
                   }}
@@ -358,6 +359,7 @@ const ObrasPage = () => {
                     <SelectValue placeholder="Vincular presupuesto" />
                   </SelectTrigger>
                   <SelectContent>
+                    <SelectItem value="none">Sin presupuesto</SelectItem>
                     {presupuestos.map((p) => (
                       <SelectItem key={p.id} value={p.id}>{p.numero} - {p.titulo}</SelectItem>
                     ))}

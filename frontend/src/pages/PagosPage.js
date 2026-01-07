@@ -197,12 +197,12 @@ const PagosPage = () => {
             data-testid="search-pagos-input"
           />
         </div>
-        <Select value={filterEstado} onValueChange={setFilterEstado}>
+        <Select value={filterEstado || "all"} onValueChange={(v) => setFilterEstado(v === "all" ? "" : v)}>
           <SelectTrigger className="w-[180px]" data-testid="filter-estado-select">
             <SelectValue placeholder="Todos los estados" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="">Todos</SelectItem>
+            <SelectItem value="all">Todos</SelectItem>
             <SelectItem value="pendiente">Pendiente</SelectItem>
             <SelectItem value="pagado">Pagado</SelectItem>
           </SelectContent>
@@ -329,14 +329,14 @@ const PagosPage = () => {
             <div className="space-y-2">
               <Label>Obra (opcional)</Label>
               <Select
-                value={formData.obra_id}
-                onValueChange={(value) => setFormData({ ...formData, obra_id: value })}
+                value={formData.obra_id || "none"}
+                onValueChange={(value) => setFormData({ ...formData, obra_id: value === "none" ? "" : value })}
               >
                 <SelectTrigger data-testid="pago-obra-select">
                   <SelectValue placeholder="Vincular a obra" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">Sin obra</SelectItem>
+                  <SelectItem value="none">Sin obra</SelectItem>
                   {obras.map((o) => (
                     <SelectItem key={o.id} value={o.id}>{o.numero} - {o.titulo}</SelectItem>
                   ))}
