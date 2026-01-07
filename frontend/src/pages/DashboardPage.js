@@ -160,14 +160,54 @@ const DashboardPage = () => {
           <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Dashboard</h1>
           <p className="text-slate-500 text-sm mt-1">Vista general de tu negocio</p>
         </div>
-        <Button 
-          onClick={() => navigate('/presupuestos')}
-          className="bg-slate-900 hover:bg-slate-800"
-          data-testid="new-presupuesto-btn"
-        >
-          <FileText className="w-4 h-4 mr-2" />
-          Nuevo Presupuesto
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button 
+            variant="outline"
+            onClick={handleSeedDemo}
+            data-testid="seed-demo-btn"
+          >
+            <Database className="w-4 h-4 mr-2" />
+            Cargar Demo
+          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" data-testid="export-dropdown-btn">
+                <Download className="w-4 h-4 mr-2" />
+                Exportar Excel
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={() => handleExport('completo')}>
+                <FileText className="w-4 h-4 mr-2" />
+                Informe Completo
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={() => handleExport('clientes')}>
+                Clientes
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => handleExport('presupuestos')}>
+                Presupuestos
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => handleExport('obras')}>
+                Obras
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => handleExport('facturas')}>
+                Facturas
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => handleExport('gastos')}>
+                Gastos
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <Button 
+            onClick={() => navigate('/presupuestos')}
+            className="bg-slate-900 hover:bg-slate-800"
+            data-testid="new-presupuesto-btn"
+          >
+            <FileText className="w-4 h-4 mr-2" />
+            Nuevo Presupuesto
+          </Button>
+        </div>
       </div>
 
       {/* KPI Grid */}
