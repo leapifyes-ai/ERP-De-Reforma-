@@ -340,6 +340,156 @@ const DashboardPage = () => {
         </Card>
       </div>
 
+      {/* Objetivos y Gráficos */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Objetivos */}
+        <Card className="border-slate-200" data-testid="objetivos-card">
+          <CardHeader className="pb-3">
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-lg font-semibold flex items-center gap-2">
+                <Target className="w-5 h-5" />
+                Objetivos
+              </CardTitle>
+              <Button 
+                variant="ghost" 
+                size="icon"
+                onClick={() => setObjetivosDialogOpen(true)}
+                data-testid="edit-objetivos-btn"
+              >
+                <Settings className="w-4 h-4" />
+              </Button>
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {objetivos && (
+              <>
+                {/* Anual */}
+                <div className="space-y-2">
+                  <div className="flex justify-between text-sm">
+                    <span className="text-slate-600">Facturación Anual</span>
+                    <span className="font-medium">
+                      {formatCurrency(objetivos.progreso.facturacion_anual)} / {formatCurrency(objetivos.objetivos.facturacion_anual)}
+                    </span>
+                  </div>
+                  <Progress value={Math.min(objetivos.porcentajes.anual, 100)} className="h-2" />
+                  <p className="text-xs text-slate-400 text-right">{objetivos.porcentajes.anual}%</p>
+                </div>
+                
+                {/* Trimestral */}
+                <div className="space-y-2">
+                  <div className="flex justify-between text-sm">
+                    <span className="text-slate-600">Trimestre</span>
+                    <span className="font-medium">
+                      {formatCurrency(objetivos.progreso.facturacion_trimestral)} / {formatCurrency(objetivos.objetivos.facturacion_trimestral)}
+                    </span>
+                  </div>
+                  <Progress value={Math.min(objetivos.porcentajes.trimestral, 100)} className="h-2" />
+                  <p className="text-xs text-slate-400 text-right">{objetivos.porcentajes.trimestral}%</p>
+                </div>
+                
+                {/* Mensual */}
+                <div className="space-y-2">
+                  <div className="flex justify-between text-sm">
+                    <span className="text-slate-600">Mes Actual</span>
+                    <span className="font-medium">
+                      {formatCurrency(objetivos.progreso.facturacion_mensual)} / {formatCurrency(objetivos.objetivos.facturacion_mensual)}
+                    </span>
+                  </div>
+                  <Progress value={Math.min(objetivos.porcentajes.mensual, 100)} className="h-2" />
+                  <p className="text-xs text-slate-400 text-right">{objetivos.porcentajes.mensual}%</p>
+                </div>
+
+                {/* Margen */}
+                <div className="pt-3 border-t border-slate-100">
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm text-slate-600">Margen Real</span>
+                    <span className={`text-lg font-bold ${objetivos.progreso.margen_real >= objetivos.objetivos.margen_objetivo ? 'text-green-600' : 'text-orange-500'}`}>
+                      {objetivos.progreso.margen_real}%
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-400">Objetivo: {objetivos.objetivos.margen_objetivo}%</p>
+                </div>
+              </>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Gráfico de Tendencias */}
+        <Card className="lg:col-span-2 border-slate-200" data-testid="tendencias-chart">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-lg font-semibold">Tendencias (6 meses)</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {tendencias.length > 0 ? (
+              <ResponsiveContainer width="100%" height={250}>
+                <AreaChart data={tendencias}>
+                  <defs>
+                    <linearGradient id="colorIngresos" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#22c55e" stopOpacity={0.3}/>
+                      <stop offset="95%" stopColor="#22c55e" stopOpacity={0}/>
+                    </linearGradient>
+                    <linearGradient id="colorGastos" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#ef4444" stopOpacity={0.3}/>
+                      <stop offset="95%" stopColor="#ef4444" stopOpacity={0}/>
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                  <XAxis dataKey="mes" tick={{ fontSize: 12 }} stroke="#94a3b8" />
+                  <YAxis tick={{ fontSize: 12 }} stroke="#94a3b8" tickFormatter={(v) => `${(v/1000).toFixed(0)}k`} />
+                  <Tooltip content={<CustomTooltip />} />
+                  <Legend />
+                  <Area 
+                    type="monotone" 
+                    dataKey="ingresos" 
+                    name="Ingresos"
+                    stroke="#22c55e" 
+                    fillOpacity={1} 
+                    fill="url(#colorIngresos)" 
+                  />
+                  <Area 
+                    type="monotone" 
+                    dataKey="gastos" 
+                    name="Gastos"
+                    stroke="#ef4444" 
+                    fillOpacity={1} 
+                    fill="url(#colorGastos)" 
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="h-[250px] flex items-center justify-center text-slate-400">
+                Sin datos de tendencias
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Gráfico de Margen por mes */}
+      {tendencias.length > 0 && (
+        <Card className="border-slate-200" data-testid="margen-chart">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-lg font-semibold">Margen por Mes</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ResponsiveContainer width="100%" height={200}>
+              <BarChart data={tendencias}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                <XAxis dataKey="mes" tick={{ fontSize: 12 }} stroke="#94a3b8" />
+                <YAxis tick={{ fontSize: 12 }} stroke="#94a3b8" tickFormatter={(v) => `${(v/1000).toFixed(0)}k`} />
+                <Tooltip content={<CustomTooltip />} />
+                <Bar 
+                  dataKey="margen" 
+                  name="Margen"
+                  fill="#3b82f6"
+                  radius={[4, 4, 0, 0]}
+                />
+              </BarChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Main Content Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Obras Resumen */}
