@@ -604,6 +604,72 @@ const DashboardPage = () => {
           </CardContent>
         </Card>
       </div>
+
+      {/* Dialog Objetivos */}
+      <Dialog open={objetivosDialogOpen} onOpenChange={setObjetivosDialogOpen}>
+        <DialogContent className="sm:max-w-md" data-testid="objetivos-dialog">
+          <DialogHeader>
+            <DialogTitle>Configurar Objetivos</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label>Facturación Anual (€)</Label>
+              <Input
+                type="number"
+                value={objetivosForm.facturacion_anual}
+                onChange={(e) => setObjetivosForm({ ...objetivosForm, facturacion_anual: parseFloat(e.target.value) || 0 })}
+                data-testid="objetivo-anual-input"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Facturación Trimestral (€)</Label>
+                <Input
+                  type="number"
+                  value={objetivosForm.facturacion_trimestral}
+                  onChange={(e) => setObjetivosForm({ ...objetivosForm, facturacion_trimestral: parseFloat(e.target.value) || 0 })}
+                  data-testid="objetivo-trimestral-input"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Facturación Mensual (€)</Label>
+                <Input
+                  type="number"
+                  value={objetivosForm.facturacion_mensual}
+                  onChange={(e) => setObjetivosForm({ ...objetivosForm, facturacion_mensual: parseFloat(e.target.value) || 0 })}
+                  data-testid="objetivo-mensual-input"
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Obras por Mes</Label>
+                <Input
+                  type="number"
+                  value={objetivosForm.obras_mes}
+                  onChange={(e) => setObjetivosForm({ ...objetivosForm, obras_mes: parseInt(e.target.value) || 0 })}
+                  data-testid="objetivo-obras-input"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Margen Objetivo (%)</Label>
+                <Input
+                  type="number"
+                  value={objetivosForm.margen_objetivo}
+                  onChange={(e) => setObjetivosForm({ ...objetivosForm, margen_objetivo: parseFloat(e.target.value) || 0 })}
+                  data-testid="objetivo-margen-input"
+                />
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setObjetivosDialogOpen(false)}>Cancelar</Button>
+            <Button onClick={handleSaveObjetivos} className="bg-slate-900 hover:bg-slate-800" data-testid="save-objetivos-btn">
+              Guardar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
