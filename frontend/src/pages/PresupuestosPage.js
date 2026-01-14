@@ -495,10 +495,39 @@ const PresupuestosPage = () => {
               </div>
             </div>
 
-            <div className="flex justify-end p-3 bg-slate-50 rounded-md">
-              <div className="text-right">
-                <p className="text-sm text-slate-500">Total</p>
-                <p className="text-2xl font-bold text-slate-900">{formatCurrency(formData.total)}</p>
+            {/* IVA y Totales */}
+            <div className="bg-slate-50 rounded-lg p-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <Label className="text-sm">IVA aplicable</Label>
+                <Select 
+                  value={String(formData.iva_percent)}
+                  onValueChange={(val) => handleIvaChange(parseFloat(val))}
+                >
+                  <SelectTrigger className="w-32" data-testid="iva-select">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="0">0% (Exento)</SelectItem>
+                    <SelectItem value="4">4% (Superreducido)</SelectItem>
+                    <SelectItem value="10">10% (Reducido)</SelectItem>
+                    <SelectItem value="21">21% (General)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              
+              <div className="border-t border-slate-200 pt-3 space-y-2">
+                <div className="flex justify-between text-sm">
+                  <span className="text-slate-600">Subtotal</span>
+                  <span className="font-mono">{formatCurrency(formData.subtotal)}</span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-slate-600">IVA ({formData.iva_percent}%)</span>
+                  <span className="font-mono">{formatCurrency(formData.iva_amount)}</span>
+                </div>
+                <div className="flex justify-between text-lg font-bold border-t border-slate-300 pt-2">
+                  <span>TOTAL</span>
+                  <span className="font-mono text-slate-900">{formatCurrency(formData.total)}</span>
+                </div>
               </div>
             </div>
 
