@@ -439,6 +439,36 @@ const SECCIONES = [
         <li>Información de pago (IBAN, etc.)</li>
       </ul>
     `
+  },
+  {
+    id: 'acerca',
+    titulo: 'Acerca de SERAMA ERP',
+    icon: Shield,
+    contenido: `
+      <h3>Sobre el Sistema</h3>
+      <p>SERAMA ERP es una solución de gestión empresarial diseñada específicamente para empresas de reformas y construcción.</p>
+      
+      <h4>Desarrollo y Autoría</h4>
+      <div style="background: #f8fafc; border-radius: 8px; padding: 16px; margin: 16px 0; border-left: 4px solid #1e3a5f;">
+        <p style="margin: 0 0 8px 0;"><strong>ERP desarrollado, ideado y construido por:</strong></p>
+        <p style="margin: 0 0 4px 0; color: #1e3a5f; font-weight: 600;">DigitalLeap Solutions S.L.</p>
+        <p style="margin: 0 0 12px 0; font-size: 13px; color: #64748b;">Marca tecnológica: <strong style="color: #1e3a5f;">Leapifyes</strong></p>
+        <p style="margin: 0; font-size: 13px; color: #64748b;">Dirección y concepto: <strong style="color: #334155;">Ricardo Serrano</strong></p>
+      </div>
+      
+      <h4>Características</h4>
+      <ul>
+        <li>Interfaz intuitiva y fácil de usar</li>
+        <li>Documentos PDF profesionales</li>
+        <li>Control completo de obras y proyectos</li>
+        <li>Calculadora de rentabilidad integrada</li>
+        <li>Exportación de datos a Excel</li>
+        <li>Calendario visual de planificación</li>
+      </ul>
+      
+      <h4>Versión</h4>
+      <p>SERAMA ERP v1.0 - Enero 2025</p>
+    `
   }
 ];
 
