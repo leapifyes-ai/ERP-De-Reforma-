@@ -15,7 +15,9 @@ import {
   Hammer,
   Menu,
   Calculator,
-  Settings
+  Settings,
+  Calendar,
+  HelpCircle
 } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { cn } from '../lib/utils';
@@ -25,6 +27,7 @@ const navItems = [
   { path: '/clientes', icon: Users, label: 'Clientes' },
   { path: '/presupuestos', icon: FileText, label: 'Presupuestos' },
   { path: '/obras', icon: Building2, label: 'Obras' },
+  { path: '/calendario', icon: Calendar, label: 'Calendario' },
   { path: '/gastos', icon: Wallet, label: 'Gastos' },
   { path: '/facturas', icon: Receipt, label: 'Facturas' },
   { path: '/pagos', icon: CreditCard, label: 'Pagos' },
@@ -32,6 +35,7 @@ const navItems = [
   { path: '/pendientes', icon: CheckSquare, label: 'Pendientes' },
   { path: '/calculadora', icon: Calculator, label: 'Calculadora ROI' },
   { path: '/configuracion-documentos', icon: Settings, label: 'Config. Documentos' },
+  { path: '/ayuda', icon: HelpCircle, label: 'Ayuda' },
 ];
 
 const Layout = ({ children }) => {
