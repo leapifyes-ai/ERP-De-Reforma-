@@ -1433,8 +1433,34 @@ async def export_presupuestos_excel(
     )
 
 @api_router.get("/export/obras")
-async def export_obras_excel(user: dict = Depends(get_current_user)):
-    obras = await db.obras.find({}, {"_id": 0}).to_list(1000)
+async def export_obras_excel(
+    user: dict = Depends(get_current_user),
+    estado: Optional[str] = None,
+    cliente_id: Optional[str] = None,
+    fecha_desde: Optional[str] = None,
+    fecha_hasta: Optional[str] = None
+):
+    query = {}
+    if estado:
+        query["estado"] = estado
+    if cliente_id:
+        query["cliente_id"] = cliente_id
+    
+    obras = await db.obras.find(query, {"_id": 0}).to_list(1000)
+    
+    # Filter by date
+    if fecha_desde or fecha_hasta:
+        filtered = []
+        for o in obras:
+            fecha = o.get('fecha_inicio', '')
+            if fecha:
+                if fecha_desde and fecha < fecha_desde:
+                    continue
+                if fecha_hasta and fecha > fecha_hasta:
+                    continue
+            filtered.append(o)
+        obras = filtered
+    
     clientes = await db.clientes.find({}, {"_id": 0}).to_list(1000)
     clientes_map = {c['id']: c['nombre'] for c in clientes}
     
@@ -1455,10 +1481,14 @@ async def export_obras_excel(user: dict = Depends(get_current_user)):
         cell = ws.cell(row=1, column=col, value=header)
         apply_header_style(cell)
     
+    total_presupuesto = 0
+    total_gastos = 0
     for row, o in enumerate(obras, 2):
         presupuesto = o.get('presupuesto_previsto', 0)
         gastos = gastos_por_obra.get(o.get('id'), 0)
         margen = presupuesto - gastos
+        total_presupuesto += presupuesto
+        total_gastos += gastos
         
         ws.cell(row=row, column=1, value=o.get('numero', ''))
         ws.cell(row=row, column=2, value=o.get('titulo', ''))
@@ -1470,6 +1500,13 @@ async def export_obras_excel(user: dict = Depends(get_current_user)):
         ws.cell(row=row, column=8, value=margen)
         ws.cell(row=row, column=9, value=o.get('fecha_inicio', ''))
         ws.cell(row=row, column=10, value=o.get('fecha_fin_prevista', ''))
+    
+    # Add totals row
+    total_row = len(obras) + 3
+    ws.cell(row=total_row, column=1, value=f"Total: {len(obras)} obras")
+    ws.cell(row=total_row, column=6, value=total_presupuesto)
+    ws.cell(row=total_row, column=7, value=total_gastos)
+    ws.cell(row=total_row, column=8, value=total_presupuesto - total_gastos)
     
     for col in ws.columns:
         max_length = max(len(str(cell.value or '')) for cell in col)
@@ -1486,8 +1523,34 @@ async def export_obras_excel(user: dict = Depends(get_current_user)):
     )
 
 @api_router.get("/export/facturas")
-async def export_facturas_excel(user: dict = Depends(get_current_user)):
-    facturas = await db.facturas.find({}, {"_id": 0}).to_list(1000)
+async def export_facturas_excel(
+    user: dict = Depends(get_current_user),
+    fecha_desde: Optional[str] = None,
+    fecha_hasta: Optional[str] = None,
+    estado: Optional[str] = None,
+    cliente_id: Optional[str] = None
+):
+    query = {}
+    if estado:
+        query["estado"] = estado
+    if cliente_id:
+        query["cliente_id"] = cliente_id
+    
+    facturas = await db.facturas.find(query, {"_id": 0}).to_list(1000)
+    
+    # Filter by date
+    if fecha_desde or fecha_hasta:
+        filtered = []
+        for f in facturas:
+            fecha = f.get('fecha_emision', '')
+            if fecha:
+                if fecha_desde and fecha < fecha_desde:
+                    continue
+                if fecha_hasta and fecha > fecha_hasta:
+                    continue
+            filtered.append(f)
+        facturas = filtered
+    
     clientes = await db.clientes.find({}, {"_id": 0}).to_list(1000)
     clientes_map = {c['id']: c['nombre'] for c in clientes}
     
