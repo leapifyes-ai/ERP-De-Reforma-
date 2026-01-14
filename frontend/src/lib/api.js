@@ -57,6 +57,17 @@ export const presupuestosAPI = {
   updateEstado: (id, estado) => api.put(`/presupuestos/${id}/estado?estado=${estado}`),
   delete: (id) => api.delete(`/presupuestos/${id}`),
   getPDF: (id) => `${API_BASE}/presupuestos/${id}/pdf`,
+  downloadPDF: async (id, filename) => {
+    const response = await api.get(`/presupuestos/${id}/pdf`, { responseType: 'blob' });
+    const url = window.URL.createObjectURL(new Blob([response.data], { type: 'application/pdf' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', filename || `presupuesto_${id}.pdf`);
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
+  },
 };
 
 // Obras
@@ -87,6 +98,17 @@ export const facturasAPI = {
   updateEstado: (id, estado) => api.put(`/facturas/${id}/estado?estado=${estado}`),
   delete: (id) => api.delete(`/facturas/${id}`),
   getPDF: (id) => `${API_BASE}/facturas/${id}/pdf`,
+  downloadPDF: async (id, filename) => {
+    const response = await api.get(`/facturas/${id}/pdf`, { responseType: 'blob' });
+    const url = window.URL.createObjectURL(new Blob([response.data], { type: 'application/pdf' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', filename || `factura_${id}.pdf`);
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
+  },
 };
 
 // Pagos
