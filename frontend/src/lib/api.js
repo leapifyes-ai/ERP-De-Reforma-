@@ -68,6 +68,7 @@ export const presupuestosAPI = {
     link.remove();
     window.URL.revokeObjectURL(url);
   },
+  duplicar: (id) => api.post(`/presupuestos/${id}/duplicar`),
 };
 
 // Obras
