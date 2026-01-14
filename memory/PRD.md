@@ -85,6 +85,33 @@ Diseñar un ERP simple para Job Serrano, dueño de empresa de reformas/construcc
   - Campos nuevos en modelo: subtotal, iva_percent, iva_amount, total
 - ✅ **PDFs usan IVA del presupuesto**: Si el presupuesto tiene IVA configurado, se usa ese valor
 
+### Fase 3 - Mejoras P1 (Enero 2025)
+- ✅ **Calculadora ROI Mejorada**:
+  - 6 tipos de trabajo: Reforma Integral, Baño, Cocina, Pintura, Fachada, Reparaciones
+  - Iconos visuales por tipo
+  - Precios de referencia del mercado (Barcelona)
+  - Costes desglosados: Materiales, Mano de obra, Otros
+  - Duración estimada en días
+  - Selector de margen deseado (20%-50%)
+  - Cálculo automático de precio sugerido
+  - Métricas: ROI%, Margen%, Beneficio Neto, Precio/m², Beneficio/Hora, Beneficio/Día
+  - Barra visual de progreso del margen
+  - Recomendaciones automáticas según resultados
+  - Comparación con precios de mercado (Bajo/Competitivo/Alto)
+- ✅ **Exportaciones a Excel con Filtros**:
+  - Presupuestos: filtro por fecha_desde, fecha_hasta, estado, cliente_id
+  - Facturas: filtro por fecha_desde, fecha_hasta, estado, cliente_id
+  - Obras: filtro por estado, cliente_id, fecha_desde, fecha_hasta
+  - Clientes: filtro por búsqueda (search)
+  - Fila de totales al final de cada exportación
+- ✅ **Duplicar Presupuesto/Factura**:
+  - Endpoint POST /api/presupuestos/{id}/duplicar
+  - Endpoint POST /api/facturas/{id}/duplicar
+  - Nuevo número automático (PRE-XXXX-XXXX / FAC-XXXX-XXXX)
+  - Estado inicial: "borrador"
+  - Copia todos los datos (cliente, items, importes)
+  - Botón "Duplicar" en menú de acciones de ambas páginas
+
 ## Datos Demo Incluidos
 - 5 clientes (María García, Carlos Rodríguez, Ana Martínez, Comunidad Eixample, Restaurant La Catalana)
 - 5 presupuestos en diferentes estados
