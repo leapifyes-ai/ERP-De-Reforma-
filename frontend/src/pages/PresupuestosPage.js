@@ -66,6 +66,9 @@ const PresupuestosPage = () => {
     titulo: '',
     descripcion: '',
     items: [],
+    subtotal: 0,
+    iva_percent: 21,
+    iva_amount: 0,
     total: 0,
     estado: 'borrador',
     validez_dias: 30,
@@ -92,8 +95,11 @@ const PresupuestosPage = () => {
     }
   };
 
-  const calculateTotal = (items) => {
-    return items.reduce((sum, item) => sum + (item.cantidad * item.precio_unitario), 0);
+  const calculateTotals = (items, ivaPercent = 21) => {
+    const subtotal = items.reduce((sum, item) => sum + (item.cantidad * item.precio_unitario), 0);
+    const ivaAmount = subtotal * ivaPercent / 100;
+    const total = subtotal + ivaAmount;
+    return { subtotal, iva_amount: ivaAmount, total };
   };
 
   const addItem = () => {
@@ -102,20 +108,31 @@ const PresupuestosPage = () => {
       return;
     }
     const updatedItems = [...formData.items, { ...newItem }];
+    const totals = calculateTotals(updatedItems, formData.iva_percent);
     setFormData({
       ...formData,
       items: updatedItems,
-      total: calculateTotal(updatedItems),
+      ...totals,
     });
     setNewItem({ descripcion: '', cantidad: 1, precio_unitario: 0 });
   };
 
   const removeItem = (index) => {
     const updatedItems = formData.items.filter((_, i) => i !== index);
+    const totals = calculateTotals(updatedItems, formData.iva_percent);
     setFormData({
       ...formData,
       items: updatedItems,
-      total: calculateTotal(updatedItems),
+      ...totals,
+    });
+  };
+
+  const handleIvaChange = (newIva) => {
+    const totals = calculateTotals(formData.items, newIva);
+    setFormData({
+      ...formData,
+      iva_percent: newIva,
+      ...totals,
     });
   };
 
