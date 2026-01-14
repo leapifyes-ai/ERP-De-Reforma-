@@ -38,7 +38,7 @@ import {
 import { toast } from 'sonner';
 import { 
   Plus, Search, MoreVertical, Pencil, Trash2, Receipt,
-  Download, Send, CheckCircle, X
+  Download, Send, CheckCircle, X, Copy
 } from 'lucide-react';
 import { formatCurrency, formatDate, getStatusColor, translateEstado, getTodayISO, addDaysToDate } from '../lib/utils';
 
