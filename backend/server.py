@@ -410,6 +410,31 @@ async def delete_presupuesto(presupuesto_id: str, user: dict = Depends(get_curre
         raise HTTPException(status_code=404, detail="Presupuesto no encontrado")
     return {"message": "Presupuesto eliminado"}
 
+@api_router.post("/presupuestos/{presupuesto_id}/duplicar")
+async def duplicar_presupuesto(presupuesto_id: str, user: dict = Depends(get_current_user)):
+    """Duplica un presupuesto existente con nuevo número y estado borrador"""
+    original = await db.presupuestos.find_one({"id": presupuesto_id}, {"_id": 0})
+    if not original:
+        raise HTTPException(status_code=404, detail="Presupuesto no encontrado")
+    
+    # Create new presupuesto with same data
+    new_id = str(uuid.uuid4())
+    new_numero = await get_next_numero("PRE", "presupuestos")
+    now = datetime.now(timezone.utc).isoformat()
+    
+    duplicado = {
+        **original,
+        "id": new_id,
+        "numero": new_numero,
+        "estado": "borrador",
+        "version": 1,
+        "created_at": now,
+        "updated_at": now
+    }
+    
+    await db.presupuestos.insert_one(duplicado)
+    return {"message": "Presupuesto duplicado", "id": new_id, "numero": new_numero}
+
 # ==================== OBRAS ROUTES ====================
 
 @api_router.post("/obras", response_model=Obra)
