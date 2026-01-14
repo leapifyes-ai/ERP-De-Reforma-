@@ -127,15 +127,16 @@ Diseñar un ERP simple para Job Serrano, dueño de empresa de reformas/construcc
 ### P0 (Crítico)
 - [x] ~~Professional Document Engine~~ ✅ COMPLETADO
 
-### P1 (Importante)
+### P1 (Importante) - COMPLETADO
+- [x] ~~Calculadora ROI mejorada~~ ✅ COMPLETADO (6 tipos de trabajo, métricas, recomendaciones)
+- [x] ~~Exportaciones a Excel con filtros~~ ✅ COMPLETADO (fechas, estado, cliente)
+- [x] ~~Duplicar presupuesto/factura~~ ✅ COMPLETADO
 - [ ] Notificaciones email de vencimientos (SendGrid - API key pendiente del usuario)
-- [ ] Personalizar Calculadora ROI con más tipos de trabajos
-- [ ] Mejorar exportaciones a Excel con filtros por fecha/estado
 
-### P2 (Mejoras)
-- [ ] Calendario visual de obras
-- [ ] Historial de cambios (audit log)
-- [ ] Duplicar presupuesto/factura
+### P2 (Mejoras) - PRÓXIMAS
+- [ ] Calendario visual de obras (custom con Tailwind, vista mensual/semanal)
+- [ ] Historial de cambios (audit log) - dentro de cada módulo
+- [ ] Centro de Ayuda / Manual del ERP
 - [ ] Búsqueda global
 - [ ] Filtros avanzados en tablas
 
