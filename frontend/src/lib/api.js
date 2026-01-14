@@ -110,6 +110,29 @@ export const facturasAPI = {
     link.remove();
     window.URL.revokeObjectURL(url);
   },
+  duplicar: (id) => api.post(`/facturas/${id}/duplicar`),
+};
+
+// Export with filters
+export const exportAPI = {
+  clientes: (params = {}) => api.get('/export/clientes', { params, responseType: 'blob' }),
+  presupuestos: (params = {}) => api.get('/export/presupuestos', { params, responseType: 'blob' }),
+  obras: (params = {}) => api.get('/export/obras', { params, responseType: 'blob' }),
+  facturas: (params = {}) => api.get('/export/facturas', { params, responseType: 'blob' }),
+  gastos: (params = {}) => api.get('/export/gastos', { params, responseType: 'blob' }),
+  completo: () => api.get('/export/informe-completo', { responseType: 'blob' }),
+  
+  download: async (type, params = {}, filename) => {
+    const response = await api.get(`/export/${type}`, { params, responseType: 'blob' });
+    const url = window.URL.createObjectURL(new Blob([response.data]));
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', filename || `${type}_serama.xlsx`);
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
+  },
 };
 
 // Pagos
