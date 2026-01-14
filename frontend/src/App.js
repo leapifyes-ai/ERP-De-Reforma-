@@ -154,6 +154,22 @@ function AppRoutes() {
           </ProtectedRoute>
         }
       />
+      <Route
+        path="/calendario"
+        element={
+          <ProtectedRoute>
+            <CalendarioObras />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/ayuda"
+        element={
+          <ProtectedRoute>
+            <CentroAyuda />
+          </ProtectedRoute>
+        }
+      />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
