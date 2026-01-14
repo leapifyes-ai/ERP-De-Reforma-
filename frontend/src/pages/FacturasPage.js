@@ -320,6 +320,10 @@ const FacturasPage = () => {
                                 <Download className="w-4 h-4 mr-2" />
                                 Descargar PDF
                               </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => handleDuplicar(factura)} data-testid="duplicar-factura-btn">
+                                <Copy className="w-4 h-4 mr-2" />
+                                Duplicar
+                              </DropdownMenuItem>
                               {factura.estado === 'pendiente' && (
                                 <DropdownMenuItem onClick={() => handleChangeEstado(factura, 'enviada')}>
                                   <Send className="w-4 h-4 mr-2" />
