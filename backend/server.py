@@ -75,7 +75,8 @@ class PresupuestoBase(BaseModel):
     cliente_id: str
     titulo: str
     descripcion: Optional[str] = None
-    items: List[dict] = []  # [{descripcion, cantidad, precio_unitario}]
+    items: List[dict] = []  # [{descripcion, cantidad, precio_unitario, unidad}] - Legacy support
+    partidas: List[dict] = []  # [{nombre, subpartidas: [{descripcion, unidad, cantidad, precio_unitario}]}]
     total: float = 0
     estado: str = "borrador"  # borrador, enviado, aceptado, rechazado
     version: int = 1
@@ -91,6 +92,26 @@ class Presupuesto(PresupuestoBase):
     numero: str = ""
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+# ==================== DOCUMENT CONFIG MODEL ====================
+
+class DocumentConfigModel(BaseModel):
+    company_name: str = "SERAMA"
+    company_cif: str = "B12345678"
+    company_address: str = "Barcelona, España"
+    company_phone: str = "+34 600 000 000"
+    company_email: str = "info@serama.es"
+    primary_color: str = "#1E3A5F"
+    accent_color: str = "#2563EB"
+    show_logo: bool = False
+    logo_url: str = ""
+    legal_text: str = "Los trabajos se realizarán conforme a las condiciones indicadas. Presupuesto válido según plazo indicado. Precios sin IVA salvo indicación contraria."
+    payment_info: str = "Forma de pago: Transferencia bancaria\nIBAN: ES00 0000 0000 0000 0000 0000\nTitular: SERAMA Reformas S.L."
+    show_iva: bool = True
+    show_irpf: bool = False
+    irpf_percent: float = 15
+    iva_percent: float = 21
 
 class ObraBase(BaseModel):
     cliente_id: str
