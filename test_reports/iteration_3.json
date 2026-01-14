@@ -1,0 +1,59 @@
+{
+  "summary": "Completed comprehensive testing of Document Engine v1 refinements for ERP SERAMA. All 4 requested improvements verified working: 1) PDF download with authentication, 2) Professional document preview, 3) Presupuesto IVA selector with calculations, 4) Document configuration save functionality.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "passed_tests": [
+    "Backend - Login with test credentials (test@serama.es/test123)",
+    "Backend - PDF download without auth returns 401/403 (facturas)",
+    "Backend - PDF download without auth returns 401/403 (presupuestos)",
+    "Backend - PDF download with auth returns valid PDF (facturas)",
+    "Backend - PDF download with auth returns valid PDF (presupuestos)",
+    "Backend - Create presupuesto with 21% IVA (general)",
+    "Backend - Create presupuesto with 10% IVA (reducido)",
+    "Backend - Create presupuesto with 4% IVA (superreducido)",
+    "Backend - Create presupuesto with 0% IVA (exento)",
+    "Backend - Presupuesto PDF includes IVA breakdown",
+    "Backend - GET /api/document-config returns all expected fields",
+    "Backend - PUT /api/document-config updates and persists configuration",
+    "Backend - Presupuesto model has IVA fields (subtotal, iva_percent, iva_amount, total)",
+    "Frontend - Login and redirect to dashboard",
+    "Frontend - Presupuestos page loads with data",
+    "Frontend - Nuevo Presupuesto dialog opens correctly",
+    "Frontend - IVA selector visible with all 4 options (0%, 4%, 10%, 21%)",
+    "Frontend - Automatic calculation: Subtotal, IVA amount, Total",
+    "Frontend - IVA selector changes update calculations in real-time",
+    "Frontend - Document Configuration page loads with professional preview",
+    "Frontend - All 4 tabs working (Datos Empresa, Apariencia, Impuestos, Textos Legales)",
+    "Frontend - Save configuration shows success message",
+    "Frontend - Facturas page PDF download works with authentication",
+    "Frontend - Presupuestos page PDF download works with authentication"
+  ],
+  "test_report_links": [
+    "/app/tests/test_pdf_iva_features.py",
+    "/app/test_reports/pytest/pytest_pdf_iva.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [],
+  "updated_files": [
+    "/app/tests/test_pdf_iva_features.py"
+  ],
+  "success_rate": {
+    "backend": "100% (13/13 tests passed)",
+    "frontend": "100% (all features working)"
+  },
+  "test_credentials": {
+    "email": "test@serama.es",
+    "password": "test123"
+  },
+  "seed_data_creation": "Used existing demo data in database (6 presupuestos, 4 facturas, 5 clientes)",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Document Engine v1 refinements fully tested and working. Key features: 1) PDF download uses authenticated fetch with blob (no more 'Not authenticated' error), 2) Professional A4 document preview in /configuracion-documentos, 3) Presupuesto form has IVA selector (0%, 4%, 10%, 21%) with automatic subtotal/IVA/total calculations, 4) PDF generation uses presupuesto's IVA settings. All APIs require Bearer token authentication."
+}
