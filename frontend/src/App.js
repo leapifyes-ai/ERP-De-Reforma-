@@ -14,6 +14,7 @@ import PagosPage from './pages/PagosPage';
 import IncidenciasPage from './pages/IncidenciasPage';
 import PendientesPage from './pages/PendientesPage';
 import CalculadoraROI from './pages/CalculadoraROI';
+import ConfiguracionDocumentos from './pages/ConfiguracionDocumentos';
 import './App.css';
 
 const ProtectedRoute = ({ children }) => {
@@ -140,6 +141,14 @@ function AppRoutes() {
         element={
           <ProtectedRoute>
             <CalculadoraROI />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/configuracion-documentos"
+        element={
+          <ProtectedRoute>
+            <ConfiguracionDocumentos />
           </ProtectedRoute>
         }
       />

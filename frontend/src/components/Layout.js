@@ -14,7 +14,8 @@ import {
   LogOut,
   Hammer,
   Menu,
-  Calculator
+  Calculator,
+  Settings
 } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { cn } from '../lib/utils';
@@ -30,6 +31,7 @@ const navItems = [
   { path: '/incidencias', icon: AlertTriangle, label: 'Incidencias' },
   { path: '/pendientes', icon: CheckSquare, label: 'Pendientes' },
   { path: '/calculadora', icon: Calculator, label: 'Calculadora ROI' },
+  { path: '/configuracion-documentos', icon: Settings, label: 'Config. Documentos' },
 ];
 
 const Layout = ({ children }) => {
