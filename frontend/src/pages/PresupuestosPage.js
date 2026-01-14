@@ -174,10 +174,14 @@ const PresupuestosPage = () => {
     }
   };
 
-  const handleDownloadPDF = (presupuesto) => {
-    const token = localStorage.getItem('token');
-    const url = `${presupuestosAPI.getPDF(presupuesto.id)}`;
-    window.open(`${url}?token=${token}`, '_blank');
+  const handleDownloadPDF = async (presupuesto) => {
+    try {
+      toast.loading('Generando PDF...', { id: 'pdf-download' });
+      await presupuestosAPI.downloadPDF(presupuesto.id, `presupuesto_${presupuesto.numero}.pdf`);
+      toast.success('PDF descargado correctamente', { id: 'pdf-download' });
+    } catch (error) {
+      toast.error('Error al descargar el PDF', { id: 'pdf-download' });
+    }
   };
 
   const resetForm = () => {

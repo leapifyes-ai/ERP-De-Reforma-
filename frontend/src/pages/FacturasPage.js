@@ -168,9 +168,14 @@ const FacturasPage = () => {
     }
   };
 
-  const handleDownloadPDF = (factura) => {
-    const token = localStorage.getItem('token');
-    window.open(`${facturasAPI.getPDF(factura.id)}?token=${token}`, '_blank');
+  const handleDownloadPDF = async (factura) => {
+    try {
+      toast.loading('Generando PDF...', { id: 'pdf-download' });
+      await facturasAPI.downloadPDF(factura.id, `factura_${factura.numero}.pdf`);
+      toast.success('PDF descargado correctamente', { id: 'pdf-download' });
+    } catch (error) {
+      toast.error('Error al descargar el PDF', { id: 'pdf-download' });
+    }
   };
 
   const resetForm = () => {
