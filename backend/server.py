@@ -1563,6 +1563,7 @@ async def export_facturas_excel(
         cell = ws.cell(row=1, column=col, value=header)
         apply_header_style(cell)
     
+    total_sum = 0
     for row, f in enumerate(facturas, 2):
         ws.cell(row=row, column=1, value=f.get('numero', ''))
         ws.cell(row=row, column=2, value=f.get('concepto', ''))
@@ -1573,6 +1574,13 @@ async def export_facturas_excel(
         ws.cell(row=row, column=7, value=f.get('total', 0))
         ws.cell(row=row, column=8, value=f.get('fecha_emision', ''))
         ws.cell(row=row, column=9, value=f.get('fecha_vencimiento', ''))
+        total_sum += f.get('total', 0)
+    
+    # Add totals row
+    total_row = len(facturas) + 3
+    ws.cell(row=total_row, column=1, value=f"Total: {len(facturas)} facturas")
+    ws.cell(row=total_row, column=7, value=total_sum)
+    apply_header_style(ws.cell(row=total_row, column=7))
     
     for col in ws.columns:
         max_length = max(len(str(cell.value or '')) for cell in col)
