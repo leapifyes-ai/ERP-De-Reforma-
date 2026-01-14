@@ -141,4 +141,10 @@ export const exportAPI = {
 // Seed Demo Data
 export const seedDemoData = () => api.post('/seed-demo-data');
 
+// Document Configuration
+export const documentConfigAPI = {
+  get: () => api.get('/document-config'),
+  update: (data) => api.put('/document-config', data),
+};
+
 export default api;
