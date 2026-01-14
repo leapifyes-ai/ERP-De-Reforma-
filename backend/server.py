@@ -595,6 +595,30 @@ async def delete_factura(factura_id: str, user: dict = Depends(get_current_user)
         raise HTTPException(status_code=404, detail="Factura no encontrada")
     return {"message": "Factura eliminada"}
 
+@api_router.post("/facturas/{factura_id}/duplicar")
+async def duplicar_factura(factura_id: str, user: dict = Depends(get_current_user)):
+    """Duplica una factura existente con nuevo número y estado borrador"""
+    original = await db.facturas.find_one({"id": factura_id}, {"_id": 0})
+    if not original:
+        raise HTTPException(status_code=404, detail="Factura no encontrada")
+    
+    # Create new factura with same data
+    new_id = str(uuid.uuid4())
+    new_numero = await get_next_numero("FAC", "facturas")
+    now = datetime.now(timezone.utc).isoformat()
+    
+    duplicado = {
+        **original,
+        "id": new_id,
+        "numero": new_numero,
+        "estado": "borrador",
+        "fecha_emision": datetime.now(timezone.utc).strftime('%Y-%m-%d'),
+        "created_at": now
+    }
+    
+    await db.facturas.insert_one(duplicado)
+    return {"message": "Factura duplicada", "id": new_id, "numero": new_numero}
+
 # ==================== PAGOS PROVEEDORES ROUTES ====================
 
 @api_router.post("/pagos", response_model=PagoProveedor)
