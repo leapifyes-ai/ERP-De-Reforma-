@@ -77,6 +77,9 @@ class PresupuestoBase(BaseModel):
     descripcion: Optional[str] = None
     items: List[dict] = []  # [{descripcion, cantidad, precio_unitario, unidad}] - Legacy support
     partidas: List[dict] = []  # [{nombre, subpartidas: [{descripcion, unidad, cantidad, precio_unitario}]}]
+    subtotal: float = 0
+    iva_percent: float = 21
+    iva_amount: float = 0
     total: float = 0
     estado: str = "borrador"  # borrador, enviado, aceptado, rechazado
     version: int = 1
