@@ -48,7 +48,8 @@ import {
   CheckCircle,
   XCircle,
   Eye,
-  X
+  X,
+  Copy
 } from 'lucide-react';
 import { formatCurrency, formatDate, getStatusColor, translateEstado } from '../lib/utils';
 
