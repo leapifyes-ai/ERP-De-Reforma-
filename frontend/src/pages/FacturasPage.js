@@ -178,6 +178,16 @@ const FacturasPage = () => {
     }
   };
 
+  const handleDuplicar = async (factura) => {
+    try {
+      const response = await facturasAPI.duplicar(factura.id);
+      toast.success(`Factura duplicada: ${response.data.numero}`);
+      loadData();
+    } catch (error) {
+      toast.error('Error al duplicar la factura');
+    }
+  };
+
   const resetForm = () => {
     setSelectedFactura(null);
     setFormData({
