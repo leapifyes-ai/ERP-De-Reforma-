@@ -352,6 +352,10 @@ const PresupuestosPage = () => {
                               <Download className="w-4 h-4 mr-2" />
                               Descargar PDF
                             </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleDuplicar(presupuesto)} data-testid="duplicar-presupuesto-btn">
+                              <Copy className="w-4 h-4 mr-2" />
+                              Duplicar
+                            </DropdownMenuItem>
                             {presupuesto.estado === 'borrador' && (
                               <DropdownMenuItem onClick={() => handleChangeEstado(presupuesto, 'enviado')}>
                                 <Send className="w-4 h-4 mr-2" />
