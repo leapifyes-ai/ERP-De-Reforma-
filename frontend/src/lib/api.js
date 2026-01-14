@@ -174,16 +174,6 @@ export const dashboardAPI = {
   actividadReciente: () => api.get('/dashboard/actividad-reciente'),
 };
 
-// Export Excel
-export const exportAPI = {
-  clientes: () => `${API_BASE}/export/clientes`,
-  presupuestos: () => `${API_BASE}/export/presupuestos`,
-  obras: () => `${API_BASE}/export/obras`,
-  facturas: () => `${API_BASE}/export/facturas`,
-  gastos: () => `${API_BASE}/export/gastos`,
-  informeCompleto: () => `${API_BASE}/export/informe-completo`,
-};
-
 // Seed Demo Data
 export const seedDemoData = () => api.post('/seed-demo-data');
 
