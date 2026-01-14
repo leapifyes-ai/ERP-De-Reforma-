@@ -15,6 +15,8 @@ import IncidenciasPage from './pages/IncidenciasPage';
 import PendientesPage from './pages/PendientesPage';
 import CalculadoraROI from './pages/CalculadoraROI';
 import ConfiguracionDocumentos from './pages/ConfiguracionDocumentos';
+import CalendarioObras from './pages/CalendarioObras';
+import CentroAyuda from './pages/CentroAyuda';
 import './App.css';
 
 const ProtectedRoute = ({ children }) => {
