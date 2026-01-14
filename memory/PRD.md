@@ -70,11 +70,20 @@ Diseñar un ERP simple para Job Serrano, dueño de empresa de reformas/construcc
   - Tab "Apariencia": Paletas predefinidas, Color Principal/Acento, Toggle Logo
   - Tab "Impuestos": Mostrar IVA (%), Mostrar IRPF (%)
   - Tab "Textos Legales": Texto legal, Información de pago
-  - Vista previa en tiempo real
+  - Vista previa profesional simulando A4 real
 - ✅ **Editor de Partidas para Presupuestos**:
   - Componente `PresupuestoPartidasEditor.js`
   - Plantillas de partidas predefinidas (Demoliciones, Albañilería, Fontanería, etc.)
   - Unidades de medida comunes
+
+### Fase 2.1 - Refinamiento Document Engine v1 (Enero 2025)
+- ✅ **Descarga de PDF con autenticación**: Implementado fetch autenticado con blob
+- ✅ **Vista previa profesional mejorada**: Simula documento A4 real con todos los elementos
+- ✅ **Presupuestos con IVA configurable**:
+  - Selector de IVA (0% Exento, 4% Superreducido, 10% Reducido, 21% General)
+  - Cálculo automático de Subtotal, IVA y Total
+  - Campos nuevos en modelo: subtotal, iva_percent, iva_amount, total
+- ✅ **PDFs usan IVA del presupuesto**: Si el presupuesto tiene IVA configurado, se usa ese valor
 
 ## Datos Demo Incluidos
 - 5 clientes (María García, Carlos Rodríguez, Ana Martínez, Comunidad Eixample, Restaurant La Catalana)
