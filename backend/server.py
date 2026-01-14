@@ -1365,7 +1365,28 @@ async def export_presupuestos_excel(
     estado: Optional[str] = None,
     cliente_id: Optional[str] = None
 ):
-    presupuestos = await db.presupuestos.find({}, {"_id": 0}).to_list(1000)
+    # Build query with filters
+    query = {}
+    if estado:
+        query["estado"] = estado
+    if cliente_id:
+        query["cliente_id"] = cliente_id
+    
+    presupuestos = await db.presupuestos.find(query, {"_id": 0}).to_list(1000)
+    
+    # Filter by date if provided
+    if fecha_desde or fecha_hasta:
+        filtered = []
+        for p in presupuestos:
+            created = p.get('created_at', '')[:10] if p.get('created_at') else ''
+            if created:
+                if fecha_desde and created < fecha_desde:
+                    continue
+                if fecha_hasta and created > fecha_hasta:
+                    continue
+            filtered.append(p)
+        presupuestos = filtered
+    
     clientes = await db.clientes.find({}, {"_id": 0}).to_list(1000)
     clientes_map = {c['id']: c['nombre'] for c in clientes}
     
@@ -1373,19 +1394,29 @@ async def export_presupuestos_excel(
     ws = wb.active
     ws.title = "Presupuestos"
     
-    headers = ['Número', 'Título', 'Cliente', 'Estado', 'Total (€)', 'Validez (días)', 'Fecha']
+    headers = ['Número', 'Título', 'Cliente', 'Estado', 'Subtotal (€)', 'IVA (%)', 'Total (€)', 'Validez (días)', 'Fecha']
     for col, header in enumerate(headers, 1):
         cell = ws.cell(row=1, column=col, value=header)
         apply_header_style(cell)
     
+    total_sum = 0
     for row, p in enumerate(presupuestos, 2):
         ws.cell(row=row, column=1, value=p.get('numero', ''))
         ws.cell(row=row, column=2, value=p.get('titulo', ''))
         ws.cell(row=row, column=3, value=clientes_map.get(p.get('cliente_id'), 'Desconocido'))
         ws.cell(row=row, column=4, value=p.get('estado', '').upper())
-        ws.cell(row=row, column=5, value=p.get('total', 0))
-        ws.cell(row=row, column=6, value=p.get('validez_dias', 30))
-        ws.cell(row=row, column=7, value=p.get('created_at', '')[:10] if p.get('created_at') else '')
+        ws.cell(row=row, column=5, value=p.get('subtotal', p.get('total', 0)))
+        ws.cell(row=row, column=6, value=p.get('iva_percent', 21))
+        ws.cell(row=row, column=7, value=p.get('total', 0))
+        ws.cell(row=row, column=8, value=p.get('validez_dias', 30))
+        ws.cell(row=row, column=9, value=p.get('created_at', '')[:10] if p.get('created_at') else '')
+        total_sum += p.get('total', 0)
+    
+    # Add totals row
+    total_row = len(presupuestos) + 3
+    ws.cell(row=total_row, column=1, value=f"Total: {len(presupuestos)} presupuestos")
+    ws.cell(row=total_row, column=7, value=total_sum)
+    apply_header_style(ws.cell(row=total_row, column=7))
     
     for col in ws.columns:
         max_length = max(len(str(cell.value or '')) for cell in col)
