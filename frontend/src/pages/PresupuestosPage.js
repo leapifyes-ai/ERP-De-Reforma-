@@ -202,6 +202,16 @@ const PresupuestosPage = () => {
     }
   };
 
+  const handleDuplicar = async (presupuesto) => {
+    try {
+      const response = await presupuestosAPI.duplicar(presupuesto.id);
+      toast.success(`Presupuesto duplicado: ${response.data.numero}`);
+      loadData();
+    } catch (error) {
+      toast.error('Error al duplicar el presupuesto');
+    }
+  };
+
   const resetForm = () => {
     setSelectedPresupuesto(null);
     setFormData({
