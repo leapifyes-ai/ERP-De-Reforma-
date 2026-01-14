@@ -472,72 +472,145 @@ const ConfiguracionDocumentos = () => {
         {/* Preview Section */}
         <div className="lg:col-span-1">
           <div className="sticky top-6">
-            <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
-              <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-2 mb-4">
+            <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
+              <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-2 mb-3">
                 <Eye className="h-4 w-4 text-slate-500" />
-                Vista Previa
+                Vista Previa del Documento
               </h3>
               
-              {/* Mini Preview */}
+              {/* Professional Preview - A4 simulation */}
               <div 
-                className="border border-slate-200 rounded-lg p-4 bg-white"
-                style={{ fontSize: '0.6rem' }}
+                className="bg-white border border-slate-300 rounded shadow-md overflow-hidden"
+                style={{ 
+                  aspectRatio: '210/297',
+                  fontSize: '6px',
+                  lineHeight: '1.3'
+                }}
               >
-                {/* Header Preview */}
-                <div className="flex justify-between items-start mb-3">
-                  <div>
+                <div className="h-full flex flex-col p-3">
+                  {/* Header */}
+                  <div className="flex justify-between items-start pb-2 border-b border-slate-200">
+                    <div className="flex-1">
+                      {config.show_logo && config.logo_url ? (
+                        <div className="w-8 h-8 bg-slate-100 rounded mb-1 flex items-center justify-center overflow-hidden">
+                          <img src={config.logo_url} alt="Logo" className="w-full h-full object-contain" onError={(e) => e.target.style.display = 'none'} />
+                        </div>
+                      ) : null}
+                      <div className="font-bold" style={{ color: config.primary_color, fontSize: '10px' }}>
+                        {config.company_name}
+                      </div>
+                      <div className="text-slate-500 mt-0.5" style={{ fontSize: '5px' }}>
+                        {config.company_cif}<br/>
+                        {config.company_address}<br/>
+                        Tel: {config.company_phone}
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <div 
+                        className="px-2 py-1 text-white rounded-sm"
+                        style={{ backgroundColor: config.primary_color, fontSize: '7px' }}
+                      >
+                        <div className="font-bold">FACTURA</div>
+                      </div>
+                      <div 
+                        className="px-2 py-0.5 mt-0.5 rounded-sm font-bold"
+                        style={{ backgroundColor: '#F3F4F6', color: config.primary_color, fontSize: '8px' }}
+                      >
+                        FAC-2025-0001
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Dates */}
+                  <div className="flex gap-2 py-1.5 px-1.5 bg-slate-50 rounded-sm mt-2" style={{ fontSize: '5px' }}>
+                    <span><b>Emisión:</b> 14/01/2025</span>
+                    <span><b>Vencimiento:</b> 14/02/2025</span>
+                  </div>
+
+                  {/* Client */}
+                  <div className="mt-2">
+                    <div className="font-bold mb-0.5" style={{ color: config.primary_color, fontSize: '6px' }}>
+                      CLIENTE
+                    </div>
+                    <div className="bg-slate-50 p-1.5 rounded-sm" style={{ fontSize: '5px' }}>
+                      <b>María García López</b><br/>
+                      Calle Mayor 45, Barcelona<br/>
+                      Tel: 600 123 456
+                    </div>
+                  </div>
+
+                  {/* Table */}
+                  <div className="mt-2 flex-1">
+                    <div className="font-bold mb-0.5" style={{ color: config.primary_color, fontSize: '6px' }}>
+                      DETALLE
+                    </div>
+                    <div className="border border-slate-200 rounded-sm overflow-hidden">
+                      <div 
+                        className="grid grid-cols-12 gap-0.5 px-1 py-0.5 text-white"
+                        style={{ backgroundColor: config.primary_color, fontSize: '5px' }}
+                      >
+                        <div className="col-span-6 font-bold">Descripción</div>
+                        <div className="col-span-2 text-center font-bold">Cant.</div>
+                        <div className="col-span-2 text-right font-bold">Precio</div>
+                        <div className="col-span-2 text-right font-bold">Total</div>
+                      </div>
+                      <div className="grid grid-cols-12 gap-0.5 px-1 py-0.5 bg-white" style={{ fontSize: '5px' }}>
+                        <div className="col-span-6">Reforma integral baño</div>
+                        <div className="col-span-2 text-center">1</div>
+                        <div className="col-span-2 text-right">2.500,00 €</div>
+                        <div className="col-span-2 text-right font-medium">2.500,00 €</div>
+                      </div>
+                      <div className="grid grid-cols-12 gap-0.5 px-1 py-0.5 bg-slate-50" style={{ fontSize: '5px' }}>
+                        <div className="col-span-6">Instalación eléctrica</div>
+                        <div className="col-span-2 text-center">1</div>
+                        <div className="col-span-2 text-right">890,00 €</div>
+                        <div className="col-span-2 text-right font-medium">890,00 €</div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Totals */}
+                  <div className="mt-auto pt-2">
+                    <div className="text-right space-y-0.5 mb-1" style={{ fontSize: '5px' }}>
+                      <div><b>Base Imponible:</b> 3.390,00 €</div>
+                      {config.show_iva && (
+                        <div><b>IVA ({config.iva_percent}%):</b> {(3390 * config.iva_percent / 100).toFixed(2).replace('.', ',')} €</div>
+                      )}
+                      {config.show_irpf && (
+                        <div><b>IRPF (-{config.irpf_percent}%):</b> -{(3390 * config.irpf_percent / 100).toFixed(2).replace('.', ',')} €</div>
+                      )}
+                    </div>
                     <div 
-                      className="font-bold text-base"
-                      style={{ color: config.primary_color }}
+                      className="flex justify-between items-center px-2 py-1 rounded-sm text-white"
+                      style={{ backgroundColor: config.primary_color }}
                     >
-                      {config.company_name}
+                      <span className="font-bold" style={{ fontSize: '6px' }}>TOTAL A PAGAR</span>
+                      <span className="font-bold" style={{ fontSize: '8px' }}>
+                        {(3390 * (1 + (config.show_iva ? config.iva_percent : 0) / 100) - (config.show_irpf ? 3390 * config.irpf_percent / 100 : 0)).toFixed(2).replace('.', ',')} €
+                      </span>
                     </div>
-                    <div className="text-slate-500 leading-tight mt-1">
-                      {config.company_cif}<br/>
-                      {config.company_address}
+
+                    {/* Payment Info */}
+                    <div 
+                      className="mt-1.5 p-1.5 rounded-sm"
+                      style={{ backgroundColor: '#FEF3C7', border: '1px solid #F59E0B', fontSize: '4.5px' }}
+                    >
+                      <div className="font-bold mb-0.5" style={{ color: '#92400E' }}>INFORMACIÓN DE PAGO</div>
+                      <div className="text-slate-700 whitespace-pre-line" style={{ fontSize: '4px' }}>
+                        {config.payment_info.substring(0, 80)}...
+                      </div>
+                    </div>
+
+                    {/* Legal */}
+                    <div className="mt-1.5 pt-1 border-t border-slate-200 text-slate-400" style={{ fontSize: '4px' }}>
+                      {config.legal_text.substring(0, 100)}...
                     </div>
                   </div>
-                  <div 
-                    className="px-2 py-1 text-white text-center rounded"
-                    style={{ backgroundColor: config.primary_color }}
-                  >
-                    <div className="font-bold">FACTURA</div>
-                    <div className="font-normal">FAC-2025-0001</div>
-                  </div>
-                </div>
-                
-                {/* Table Preview */}
-                <div className="border border-slate-200 rounded overflow-hidden mb-3">
-                  <div 
-                    className="px-2 py-1 text-white font-bold text-xs"
-                    style={{ backgroundColor: config.primary_color }}
-                  >
-                    Concepto
-                  </div>
-                  <div className="px-2 py-1 bg-slate-50 text-xs">
-                    Reforma integral baño
-                  </div>
-                  <div className="px-2 py-1 text-xs">
-                    Instalación eléctrica
-                  </div>
-                </div>
-                
-                {/* Total Preview */}
-                <div 
-                  className="px-2 py-2 text-white text-right rounded font-bold"
-                  style={{ backgroundColor: config.primary_color }}
-                >
-                  TOTAL: 3.500,00 €
-                </div>
-                
-                {/* Footer Preview */}
-                <div className="mt-3 pt-2 border-t border-slate-200 text-slate-400 text-xs truncate">
-                  {config.legal_text.substring(0, 60)}...
                 </div>
               </div>
               
-              <p className="text-xs text-slate-500 text-center mt-3">
-                Vista previa simplificada
+              <p className="text-xs text-slate-500 text-center mt-2">
+                Simulación del documento final
               </p>
             </div>
           </div>
