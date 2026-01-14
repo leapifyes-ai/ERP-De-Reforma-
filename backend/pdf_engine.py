@@ -661,20 +661,21 @@ def generate_presupuesto_pdf(presupuesto: dict, cliente: dict, config: DocumentC
     
     # Use stored total or calculated total
     if grand_total == 0:
-        grand_total = presupuesto.get('total', 0)
+        grand_total = presupuesto.get('subtotal', presupuesto.get('total', 0))
     
     elements.append(Spacer(1, 6*mm))
     
     # ========== TOTALS SECTION ==========
+    # Use presupuesto's IVA settings if available, otherwise use config
     subtotal = grand_total
-    iva_percent = config.iva_percent if config.show_iva else 0
-    iva_amount = subtotal * iva_percent / 100 if config.show_iva else 0
+    iva_percent = presupuesto.get('iva_percent', config.iva_percent if config.show_iva else 0)
+    iva_amount = presupuesto.get('iva_amount', subtotal * iva_percent / 100) if config.show_iva else 0
     
     irpf_amount = 0
     if config.show_irpf:
         irpf_amount = subtotal * config.irpf_percent / 100
     
-    total_final = subtotal + iva_amount - irpf_amount
+    total_final = presupuesto.get('total', subtotal + iva_amount - irpf_amount)
     
     totals_data = [
         ['', '', '', Paragraph('<b>Subtotal:</b>', styles['RightText']),
