@@ -1310,8 +1310,18 @@ def apply_header_style(cell):
     cell.border = style['border']
 
 @api_router.get("/export/clientes")
-async def export_clientes_excel(user: dict = Depends(get_current_user)):
-    clientes = await db.clientes.find({}, {"_id": 0}).to_list(1000)
+async def export_clientes_excel(
+    user: dict = Depends(get_current_user),
+    search: Optional[str] = None
+):
+    query = {}
+    if search:
+        query["$or"] = [
+            {"nombre": {"$regex": search, "$options": "i"}},
+            {"email": {"$regex": search, "$options": "i"}}
+        ]
+    
+    clientes = await db.clientes.find(query, {"_id": 0}).to_list(1000)
     
     wb = Workbook()
     ws = wb.active
@@ -1330,6 +1340,9 @@ async def export_clientes_excel(user: dict = Depends(get_current_user)):
         ws.cell(row=row, column=5, value=cliente.get('notas', ''))
         ws.cell(row=row, column=6, value=cliente.get('created_at', '')[:10] if cliente.get('created_at') else '')
     
+    # Add total row
+    ws.cell(row=len(clientes) + 3, column=1, value=f"Total: {len(clientes)} clientes")
+    
     for col in ws.columns:
         max_length = max(len(str(cell.value or '')) for cell in col)
         ws.column_dimensions[col[0].column_letter].width = min(max_length + 2, 50)
@@ -1345,7 +1358,13 @@ async def export_clientes_excel(user: dict = Depends(get_current_user)):
     )
 
 @api_router.get("/export/presupuestos")
-async def export_presupuestos_excel(user: dict = Depends(get_current_user)):
+async def export_presupuestos_excel(
+    user: dict = Depends(get_current_user),
+    fecha_desde: Optional[str] = None,
+    fecha_hasta: Optional[str] = None,
+    estado: Optional[str] = None,
+    cliente_id: Optional[str] = None
+):
     presupuestos = await db.presupuestos.find({}, {"_id": 0}).to_list(1000)
     clientes = await db.clientes.find({}, {"_id": 0}).to_list(1000)
     clientes_map = {c['id']: c['nombre'] for c in clientes}
