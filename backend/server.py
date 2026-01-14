@@ -1218,83 +1218,47 @@ async def get_precios_referencia(user: dict = Depends(get_current_user)):
         }
     }
 
-# ==================== PDF GENERATION ====================
+# ==================== DOCUMENT CONFIGURATION ROUTES ====================
+
+async def get_document_config() -> DocumentConfig:
+    """Get document configuration from database or return defaults"""
+    config_doc = await db.document_config.find_one({}, {"_id": 0})
+    if config_doc:
+        return DocumentConfig(config_doc)
+    return DocumentConfig()
+
+@api_router.get("/document-config")
+async def get_config(user: dict = Depends(get_current_user)):
+    """Get current document configuration"""
+    config_doc = await db.document_config.find_one({}, {"_id": 0})
+    if not config_doc:
+        # Return defaults
+        config_doc = DocumentConfigModel().model_dump()
+    return config_doc
+
+@api_router.put("/document-config")
+async def update_config(config: DocumentConfigModel, user: dict = Depends(get_current_user)):
+    """Update document configuration"""
+    await db.document_config.update_one(
+        {},
+        {"$set": config.model_dump()},
+        upsert=True
+    )
+    return {"message": "Configuración actualizada correctamente"}
+
+# ==================== PROFESSIONAL PDF GENERATION ====================
 
 @api_router.get("/presupuestos/{presupuesto_id}/pdf")
-async def generate_presupuesto_pdf(presupuesto_id: str, user: dict = Depends(get_current_user)):
+async def generate_presupuesto_pdf_endpoint(presupuesto_id: str, user: dict = Depends(get_current_user)):
+    """Generate professional quote PDF"""
     presupuesto = await db.presupuestos.find_one({"id": presupuesto_id}, {"_id": 0})
     if not presupuesto:
         raise HTTPException(status_code=404, detail="Presupuesto no encontrado")
     
     cliente = await db.clientes.find_one({"id": presupuesto["cliente_id"]}, {"_id": 0})
+    config = await get_document_config()
     
-    buffer = BytesIO()
-    doc = SimpleDocTemplate(buffer, pagesize=A4, rightMargin=2*cm, leftMargin=2*cm, topMargin=2*cm, bottomMargin=2*cm)
-    
-    styles = getSampleStyleSheet()
-    title_style = ParagraphStyle('Title', parent=styles['Heading1'], fontSize=18, spaceAfter=20)
-    normal_style = styles['Normal']
-    
-    elements = []
-    
-    # Header
-    elements.append(Paragraph("SERAMA - Presupuesto", title_style))
-    elements.append(Paragraph(f"<b>Número:</b> {presupuesto.get('numero', '')}", normal_style))
-    elements.append(Paragraph(f"<b>Fecha:</b> {presupuesto.get('created_at', '')[:10]}", normal_style))
-    elements.append(Paragraph(f"<b>Validez:</b> {presupuesto.get('validez_dias', 30)} días", normal_style))
-    elements.append(Spacer(1, 20))
-    
-    # Cliente
-    if cliente:
-        elements.append(Paragraph("<b>Cliente:</b>", normal_style))
-        elements.append(Paragraph(f"{cliente.get('nombre', '')}", normal_style))
-        if cliente.get('direccion'):
-            elements.append(Paragraph(f"{cliente.get('direccion')}", normal_style))
-        if cliente.get('telefono'):
-            elements.append(Paragraph(f"Tel: {cliente.get('telefono')}", normal_style))
-    elements.append(Spacer(1, 20))
-    
-    # Descripción
-    elements.append(Paragraph(f"<b>Concepto:</b> {presupuesto.get('titulo', '')}", normal_style))
-    if presupuesto.get('descripcion'):
-        elements.append(Paragraph(presupuesto.get('descripcion'), normal_style))
-    elements.append(Spacer(1, 20))
-    
-    # Items
-    if presupuesto.get('items'):
-        data = [['Descripción', 'Cantidad', 'Precio Unit.', 'Total']]
-        for item in presupuesto['items']:
-            total_item = item.get('cantidad', 1) * item.get('precio_unitario', 0)
-            data.append([
-                item.get('descripcion', ''),
-                str(item.get('cantidad', 1)),
-                f"{item.get('precio_unitario', 0):.2f} €",
-                f"{total_item:.2f} €"
-            ])
-        
-        table = Table(data, colWidths=[8*cm, 2*cm, 3*cm, 3*cm])
-        table.setStyle(TableStyle([
-            ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#0F172A')),
-            ('TEXTCOLOR', (0, 0), (-1, 0), colors.whitesmoke),
-            ('ALIGN', (0, 0), (-1, -1), 'LEFT'),
-            ('ALIGN', (1, 0), (-1, -1), 'RIGHT'),
-            ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
-            ('FONTSIZE', (0, 0), (-1, 0), 10),
-            ('BOTTOMPADDING', (0, 0), (-1, 0), 12),
-            ('BACKGROUND', (0, 1), (-1, -1), colors.HexColor('#F8FAFC')),
-            ('GRID', (0, 0), (-1, -1), 1, colors.HexColor('#E2E8F0'))
-        ]))
-        elements.append(table)
-    
-    elements.append(Spacer(1, 20))
-    elements.append(Paragraph(f"<b>TOTAL: {presupuesto.get('total', 0):.2f} €</b>", title_style))
-    
-    if presupuesto.get('notas'):
-        elements.append(Spacer(1, 20))
-        elements.append(Paragraph(f"<b>Notas:</b> {presupuesto.get('notas')}", normal_style))
-    
-    doc.build(elements)
-    buffer.seek(0)
+    buffer = generate_presupuesto_pdf(presupuesto, cliente, config)
     
     return StreamingResponse(
         buffer,
@@ -1303,78 +1267,16 @@ async def generate_presupuesto_pdf(presupuesto_id: str, user: dict = Depends(get
     )
 
 @api_router.get("/facturas/{factura_id}/pdf")
-async def generate_factura_pdf(factura_id: str, user: dict = Depends(get_current_user)):
+async def generate_factura_pdf_endpoint(factura_id: str, user: dict = Depends(get_current_user)):
+    """Generate professional invoice PDF"""
     factura = await db.facturas.find_one({"id": factura_id}, {"_id": 0})
     if not factura:
         raise HTTPException(status_code=404, detail="Factura no encontrada")
     
     cliente = await db.clientes.find_one({"id": factura["cliente_id"]}, {"_id": 0})
+    config = await get_document_config()
     
-    buffer = BytesIO()
-    doc = SimpleDocTemplate(buffer, pagesize=A4, rightMargin=2*cm, leftMargin=2*cm, topMargin=2*cm, bottomMargin=2*cm)
-    
-    styles = getSampleStyleSheet()
-    title_style = ParagraphStyle('Title', parent=styles['Heading1'], fontSize=18, spaceAfter=20)
-    normal_style = styles['Normal']
-    
-    elements = []
-    
-    # Header
-    elements.append(Paragraph("SERAMA - Factura", title_style))
-    elements.append(Paragraph(f"<b>Número:</b> {factura.get('numero', '')}", normal_style))
-    elements.append(Paragraph(f"<b>Fecha emisión:</b> {factura.get('fecha_emision', '')}", normal_style))
-    elements.append(Paragraph(f"<b>Fecha vencimiento:</b> {factura.get('fecha_vencimiento', '')}", normal_style))
-    elements.append(Spacer(1, 20))
-    
-    # Cliente
-    if cliente:
-        elements.append(Paragraph("<b>Cliente:</b>", normal_style))
-        elements.append(Paragraph(f"{cliente.get('nombre', '')}", normal_style))
-        if cliente.get('direccion'):
-            elements.append(Paragraph(f"{cliente.get('direccion')}", normal_style))
-        if cliente.get('telefono'):
-            elements.append(Paragraph(f"Tel: {cliente.get('telefono')}", normal_style))
-    elements.append(Spacer(1, 20))
-    
-    # Concepto
-    elements.append(Paragraph(f"<b>Concepto:</b> {factura.get('concepto', '')}", normal_style))
-    elements.append(Spacer(1, 20))
-    
-    # Items
-    if factura.get('items'):
-        data = [['Descripción', 'Cantidad', 'Precio Unit.', 'Total']]
-        for item in factura['items']:
-            total_item = item.get('cantidad', 1) * item.get('precio_unitario', 0)
-            data.append([
-                item.get('descripcion', ''),
-                str(item.get('cantidad', 1)),
-                f"{item.get('precio_unitario', 0):.2f} €",
-                f"{total_item:.2f} €"
-            ])
-        
-        table = Table(data, colWidths=[8*cm, 2*cm, 3*cm, 3*cm])
-        table.setStyle(TableStyle([
-            ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#0F172A')),
-            ('TEXTCOLOR', (0, 0), (-1, 0), colors.whitesmoke),
-            ('ALIGN', (0, 0), (-1, -1), 'LEFT'),
-            ('ALIGN', (1, 0), (-1, -1), 'RIGHT'),
-            ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
-            ('FONTSIZE', (0, 0), (-1, 0), 10),
-            ('BOTTOMPADDING', (0, 0), (-1, 0), 12),
-            ('BACKGROUND', (0, 1), (-1, -1), colors.HexColor('#F8FAFC')),
-            ('GRID', (0, 0), (-1, -1), 1, colors.HexColor('#E2E8F0'))
-        ]))
-        elements.append(table)
-    
-    elements.append(Spacer(1, 20))
-    
-    # Totales
-    elements.append(Paragraph(f"<b>Subtotal:</b> {factura.get('subtotal', 0):.2f} €", normal_style))
-    elements.append(Paragraph(f"<b>IVA ({factura.get('iva', 21)}%):</b> {factura.get('subtotal', 0) * factura.get('iva', 21) / 100:.2f} €", normal_style))
-    elements.append(Paragraph(f"<b>TOTAL: {factura.get('total', 0):.2f} €</b>", title_style))
-    
-    doc.build(elements)
-    buffer.seek(0)
+    buffer = generate_factura_pdf(factura, cliente, config)
     
     return StreamingResponse(
         buffer,
